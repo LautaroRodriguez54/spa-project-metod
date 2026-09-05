@@ -1,0 +1,898 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.horarioLaboral",
+    "label": "Create table \"horarioLaboral\"",
+    "summary": "Creates table \"horarioLaboral\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "horarioLaboral"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"horarioLaboral\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"horarioLaboral\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"horarioLaboral\"",
+        "sql": "CREATE TABLE \"public\".\"horarioLaboral\" (\n  \"activo\" bool DEFAULT true NOT NULL,\n  \"diaSemana\" text NOT NULL,\n  \"horaFin\" time(0) NOT NULL,\n  \"horaInicio\" time(0) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"trabajadorId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"horarioLaboral_diaSemana_check_245f84ed\" CHECK (\"diaSemana\" IN ('LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"horarioLaboral\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"horarioLaboral\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.servicio",
+    "label": "Create table \"servicio\"",
+    "summary": "Creates table \"servicio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "servicio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"servicio\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"servicio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"servicio\"",
+        "sql": "CREATE TABLE \"public\".\"servicio\" (\n  \"activo\" bool DEFAULT true NOT NULL,\n  \"descripcion\" text,\n  \"duracionMinutos\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"nombre\" text NOT NULL,\n  \"precio\" numeric NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"servicio\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"servicio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.trabajadorServicio",
+    "label": "Create table \"trabajadorServicio\"",
+    "summary": "Creates table \"trabajadorServicio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "trabajadorServicio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"trabajadorServicio\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trabajadorServicio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"trabajadorServicio\"",
+        "sql": "CREATE TABLE \"public\".\"trabajadorServicio\" (\n  \"servicioId\" int4 NOT NULL,\n  \"trabajadorId\" int4 NOT NULL,\n  PRIMARY KEY (\"trabajadorId\", \"servicioId\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"trabajadorServicio\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trabajadorServicio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.turno",
+    "label": "Create table \"turno\"",
+    "summary": "Creates table \"turno\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "turno"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"turno\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"turno\"",
+        "sql": "CREATE TABLE \"public\".\"turno\" (\n  \"clienteId\" int4 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"estado\" text NOT NULL,\n  \"fechaHoraFin\" timestamptz(0) NOT NULL,\n  \"fechaHoraInicio\" timestamptz(0) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"motivoCancelacion\" text,\n  \"servicioId\" int4 NOT NULL,\n  \"trabajadorId\" int4,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"turno_estado_check_7f0c7f43\" CHECK (\"estado\" IN ('PENDIENTE_ASIGNACION', 'ASIGNADO', 'CONFIRMADO', 'RECHAZADO', 'CANCELADO', 'COMPLETADO'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"turno\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.usuario",
+    "label": "Create table \"usuario\"",
+    "summary": "Creates table \"usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"usuario\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"usuario\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"usuario\"",
+        "sql": "CREATE TABLE \"public\".\"usuario\" (\n  \"activo\" bool DEFAULT true NOT NULL,\n  \"apellido\" text NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"email\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"nombre\" text NOT NULL,\n  \"passwordHash\" text NOT NULL,\n  \"rol\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"usuario_rol_check_dbee3567\" CHECK (\"rol\" IN ('CLIENTE', 'TRABAJADOR', 'ADMIN'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"usuario\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"usuario\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.usuario.usuario_email_key",
+    "label": "Add unique constraint on \"usuario\" (email)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "usuario_email_key",
+        "table": "usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"usuario_email_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "usuario_email_key",
+          "public",
+          "\"public\".\"usuario\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"usuario_email_key\"",
+        "sql": "ALTER TABLE \"public\".\"usuario\" ADD CONSTRAINT \"usuario_email_key\" UNIQUE (\"email\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"usuario_email_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "usuario_email_key",
+          "public",
+          "\"public\".\"usuario\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.horarioLaboral.horarioLaboral_trabajadorId_diaSemana_idx_79549a92",
+    "label": "Create index \"horarioLaboral_trabajadorId_diaSemana_idx_79549a92\" on \"horarioLaboral\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "horarioLaboral_trabajadorId_diaSemana_idx_79549a92",
+        "table": "horarioLaboral"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"horarioLaboral_trabajadorId_diaSemana_idx_79549a92\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"horarioLaboral_trabajadorId_diaSemana_idx_79549a92\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"horarioLaboral_trabajadorId_diaSemana_idx_79549a92\"",
+        "sql": "CREATE INDEX \"horarioLaboral_trabajadorId_diaSemana_idx_79549a92\" ON \"public\".\"horarioLaboral\" (\"trabajadorId\", \"diaSemana\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"horarioLaboral_trabajadorId_diaSemana_idx_79549a92\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"horarioLaboral_trabajadorId_diaSemana_idx_79549a92\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.horarioLaboral.horarioLaboral_trabajadorId_idx_84784e38",
+    "label": "Create index \"horarioLaboral_trabajadorId_idx_84784e38\" on \"horarioLaboral\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "horarioLaboral_trabajadorId_idx_84784e38",
+        "table": "horarioLaboral"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"horarioLaboral_trabajadorId_idx_84784e38\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"horarioLaboral_trabajadorId_idx_84784e38\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"horarioLaboral_trabajadorId_idx_84784e38\"",
+        "sql": "CREATE INDEX \"horarioLaboral_trabajadorId_idx_84784e38\" ON \"public\".\"horarioLaboral\" (\"trabajadorId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"horarioLaboral_trabajadorId_idx_84784e38\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"horarioLaboral_trabajadorId_idx_84784e38\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trabajadorServicio.trabajadorServicio_servicioId_idx_70be2758",
+    "label": "Create index \"trabajadorServicio_servicioId_idx_70be2758\" on \"trabajadorServicio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trabajadorServicio_servicioId_idx_70be2758",
+        "table": "trabajadorServicio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trabajadorServicio_servicioId_idx_70be2758\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trabajadorServicio_servicioId_idx_70be2758\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trabajadorServicio_servicioId_idx_70be2758\"",
+        "sql": "CREATE INDEX \"trabajadorServicio_servicioId_idx_70be2758\" ON \"public\".\"trabajadorServicio\" (\"servicioId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trabajadorServicio_servicioId_idx_70be2758\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trabajadorServicio_servicioId_idx_70be2758\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trabajadorServicio.trabajadorServicio_trabajadorId_idx_84784e38",
+    "label": "Create index \"trabajadorServicio_trabajadorId_idx_84784e38\" on \"trabajadorServicio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trabajadorServicio_trabajadorId_idx_84784e38",
+        "table": "trabajadorServicio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trabajadorServicio_trabajadorId_idx_84784e38\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trabajadorServicio_trabajadorId_idx_84784e38\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trabajadorServicio_trabajadorId_idx_84784e38\"",
+        "sql": "CREATE INDEX \"trabajadorServicio_trabajadorId_idx_84784e38\" ON \"public\".\"trabajadorServicio\" (\"trabajadorId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trabajadorServicio_trabajadorId_idx_84784e38\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trabajadorServicio_trabajadorId_idx_84784e38\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.turno.turno_clienteId_fechaHoraInicio_idx_4ee6b643",
+    "label": "Create index \"turno_clienteId_fechaHoraInicio_idx_4ee6b643\" on \"turno\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "turno_clienteId_fechaHoraInicio_idx_4ee6b643",
+        "table": "turno"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"turno_clienteId_fechaHoraInicio_idx_4ee6b643\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno_clienteId_fechaHoraInicio_idx_4ee6b643\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"turno_clienteId_fechaHoraInicio_idx_4ee6b643\"",
+        "sql": "CREATE INDEX \"turno_clienteId_fechaHoraInicio_idx_4ee6b643\" ON \"public\".\"turno\" (\"clienteId\", \"fechaHoraInicio\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"turno_clienteId_fechaHoraInicio_idx_4ee6b643\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno_clienteId_fechaHoraInicio_idx_4ee6b643\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.turno.turno_clienteId_idx_7ae16308",
+    "label": "Create index \"turno_clienteId_idx_7ae16308\" on \"turno\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "turno_clienteId_idx_7ae16308",
+        "table": "turno"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"turno_clienteId_idx_7ae16308\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno_clienteId_idx_7ae16308\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"turno_clienteId_idx_7ae16308\"",
+        "sql": "CREATE INDEX \"turno_clienteId_idx_7ae16308\" ON \"public\".\"turno\" (\"clienteId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"turno_clienteId_idx_7ae16308\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno_clienteId_idx_7ae16308\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.turno.turno_servicioId_fechaHoraInicio_idx_381332d6",
+    "label": "Create index \"turno_servicioId_fechaHoraInicio_idx_381332d6\" on \"turno\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "turno_servicioId_fechaHoraInicio_idx_381332d6",
+        "table": "turno"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"turno_servicioId_fechaHoraInicio_idx_381332d6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno_servicioId_fechaHoraInicio_idx_381332d6\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"turno_servicioId_fechaHoraInicio_idx_381332d6\"",
+        "sql": "CREATE INDEX \"turno_servicioId_fechaHoraInicio_idx_381332d6\" ON \"public\".\"turno\" (\"servicioId\", \"fechaHoraInicio\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"turno_servicioId_fechaHoraInicio_idx_381332d6\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno_servicioId_fechaHoraInicio_idx_381332d6\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.turno.turno_servicioId_idx_70be2758",
+    "label": "Create index \"turno_servicioId_idx_70be2758\" on \"turno\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "turno_servicioId_idx_70be2758",
+        "table": "turno"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"turno_servicioId_idx_70be2758\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno_servicioId_idx_70be2758\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"turno_servicioId_idx_70be2758\"",
+        "sql": "CREATE INDEX \"turno_servicioId_idx_70be2758\" ON \"public\".\"turno\" (\"servicioId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"turno_servicioId_idx_70be2758\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno_servicioId_idx_70be2758\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.turno.turno_trabajadorId_fechaHoraInicio_idx_4eb15d60",
+    "label": "Create index \"turno_trabajadorId_fechaHoraInicio_idx_4eb15d60\" on \"turno\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "turno_trabajadorId_fechaHoraInicio_idx_4eb15d60",
+        "table": "turno"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"turno_trabajadorId_fechaHoraInicio_idx_4eb15d60\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno_trabajadorId_fechaHoraInicio_idx_4eb15d60\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"turno_trabajadorId_fechaHoraInicio_idx_4eb15d60\"",
+        "sql": "CREATE INDEX \"turno_trabajadorId_fechaHoraInicio_idx_4eb15d60\" ON \"public\".\"turno\" (\"trabajadorId\", \"fechaHoraInicio\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"turno_trabajadorId_fechaHoraInicio_idx_4eb15d60\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno_trabajadorId_fechaHoraInicio_idx_4eb15d60\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.turno.turno_trabajadorId_idx_84784e38",
+    "label": "Create index \"turno_trabajadorId_idx_84784e38\" on \"turno\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "turno_trabajadorId_idx_84784e38",
+        "table": "turno"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"turno_trabajadorId_idx_84784e38\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno_trabajadorId_idx_84784e38\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"turno_trabajadorId_idx_84784e38\"",
+        "sql": "CREATE INDEX \"turno_trabajadorId_idx_84784e38\" ON \"public\".\"turno\" (\"trabajadorId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"turno_trabajadorId_idx_84784e38\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"turno_trabajadorId_idx_84784e38\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.horarioLaboral.horarioLaboral_trabajadorId_fkey",
+    "label": "Add foreign key \"horarioLaboral_trabajadorId_fkey\" on \"horarioLaboral\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "horarioLaboral_trabajadorId_fkey",
+        "table": "horarioLaboral"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"horarioLaboral_trabajadorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "horarioLaboral_trabajadorId_fkey",
+          "public",
+          "\"public\".\"horarioLaboral\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"horarioLaboral_trabajadorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"horarioLaboral\"\nADD CONSTRAINT \"horarioLaboral_trabajadorId_fkey\"\nFOREIGN KEY (\"trabajadorId\")\nREFERENCES \"public\".\"usuario\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"horarioLaboral_trabajadorId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "horarioLaboral_trabajadorId_fkey",
+          "public",
+          "\"public\".\"horarioLaboral\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trabajadorServicio.trabajadorServicio_trabajadorId_fkey",
+    "label": "Add foreign key \"trabajadorServicio_trabajadorId_fkey\" on \"trabajadorServicio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trabajadorServicio_trabajadorId_fkey",
+        "table": "trabajadorServicio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trabajadorServicio_trabajadorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trabajadorServicio_trabajadorId_fkey",
+          "public",
+          "\"public\".\"trabajadorServicio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trabajadorServicio_trabajadorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trabajadorServicio\"\nADD CONSTRAINT \"trabajadorServicio_trabajadorId_fkey\"\nFOREIGN KEY (\"trabajadorId\")\nREFERENCES \"public\".\"usuario\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trabajadorServicio_trabajadorId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trabajadorServicio_trabajadorId_fkey",
+          "public",
+          "\"public\".\"trabajadorServicio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trabajadorServicio.trabajadorServicio_servicioId_fkey",
+    "label": "Add foreign key \"trabajadorServicio_servicioId_fkey\" on \"trabajadorServicio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trabajadorServicio_servicioId_fkey",
+        "table": "trabajadorServicio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trabajadorServicio_servicioId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trabajadorServicio_servicioId_fkey",
+          "public",
+          "\"public\".\"trabajadorServicio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trabajadorServicio_servicioId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trabajadorServicio\"\nADD CONSTRAINT \"trabajadorServicio_servicioId_fkey\"\nFOREIGN KEY (\"servicioId\")\nREFERENCES \"public\".\"servicio\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trabajadorServicio_servicioId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trabajadorServicio_servicioId_fkey",
+          "public",
+          "\"public\".\"trabajadorServicio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.turno.turno_clienteId_fkey",
+    "label": "Add foreign key \"turno_clienteId_fkey\" on \"turno\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "turno_clienteId_fkey",
+        "table": "turno"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"turno_clienteId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "turno_clienteId_fkey",
+          "public",
+          "\"public\".\"turno\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"turno_clienteId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"turno\"\nADD CONSTRAINT \"turno_clienteId_fkey\"\nFOREIGN KEY (\"clienteId\")\nREFERENCES \"public\".\"usuario\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"turno_clienteId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "turno_clienteId_fkey",
+          "public",
+          "\"public\".\"turno\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.turno.turno_trabajadorId_fkey",
+    "label": "Add foreign key \"turno_trabajadorId_fkey\" on \"turno\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "turno_trabajadorId_fkey",
+        "table": "turno"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"turno_trabajadorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "turno_trabajadorId_fkey",
+          "public",
+          "\"public\".\"turno\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"turno_trabajadorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"turno\"\nADD CONSTRAINT \"turno_trabajadorId_fkey\"\nFOREIGN KEY (\"trabajadorId\")\nREFERENCES \"public\".\"usuario\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"turno_trabajadorId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "turno_trabajadorId_fkey",
+          "public",
+          "\"public\".\"turno\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.turno.turno_servicioId_fkey",
+    "label": "Add foreign key \"turno_servicioId_fkey\" on \"turno\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "turno_servicioId_fkey",
+        "table": "turno"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"turno_servicioId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "turno_servicioId_fkey",
+          "public",
+          "\"public\".\"turno\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"turno_servicioId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"turno\"\nADD CONSTRAINT \"turno_servicioId_fkey\"\nFOREIGN KEY (\"servicioId\")\nREFERENCES \"public\".\"servicio\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"turno_servicioId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "turno_servicioId_fkey",
+          "public",
+          "\"public\".\"turno\""
+        ]
+      }
+    ]
+  }
+]
