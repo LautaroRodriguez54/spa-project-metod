@@ -1,0 +1,1263 @@
+{
+  "schemaVersion": "1",
+  "targetFamily": "sql",
+  "target": "postgres",
+  "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
+  "roots": {
+    "horarioLaboral": {
+      "model": "HorarioLaboral",
+      "namespace": "public"
+    },
+    "servicio": {
+      "model": "Servicio",
+      "namespace": "public"
+    },
+    "trabajadorServicio": {
+      "model": "TrabajadorServicio",
+      "namespace": "public"
+    },
+    "turno": {
+      "model": "Turno",
+      "namespace": "public"
+    },
+    "usuario": {
+      "model": "Usuario",
+      "namespace": "public"
+    }
+  },
+  "domain": {
+    "namespaces": {
+      "public": {
+        "enum": {
+          "DiaSemana": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "LUNES",
+                "value": "LUNES"
+              },
+              {
+                "name": "MARTES",
+                "value": "MARTES"
+              },
+              {
+                "name": "MIERCOLES",
+                "value": "MIERCOLES"
+              },
+              {
+                "name": "JUEVES",
+                "value": "JUEVES"
+              },
+              {
+                "name": "VIERNES",
+                "value": "VIERNES"
+              },
+              {
+                "name": "SABADO",
+                "value": "SABADO"
+              },
+              {
+                "name": "DOMINGO",
+                "value": "DOMINGO"
+              }
+            ]
+          },
+          "EstadoTurno": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PENDIENTE_ASIGNACION",
+                "value": "PENDIENTE_ASIGNACION"
+              },
+              {
+                "name": "ASIGNADO",
+                "value": "ASIGNADO"
+              },
+              {
+                "name": "CONFIRMADO",
+                "value": "CONFIRMADO"
+              },
+              {
+                "name": "RECHAZADO",
+                "value": "RECHAZADO"
+              },
+              {
+                "name": "CANCELADO",
+                "value": "CANCELADO"
+              },
+              {
+                "name": "COMPLETADO",
+                "value": "COMPLETADO"
+              }
+            ]
+          },
+          "Rol": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "CLIENTE",
+                "value": "CLIENTE"
+              },
+              {
+                "name": "TRABAJADOR",
+                "value": "TRABAJADOR"
+              },
+              {
+                "name": "ADMIN",
+                "value": "ADMIN"
+              }
+            ]
+          }
+        },
+        "models": {
+          "HorarioLaboral": {
+            "fields": {
+              "activo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "diaSemana": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "DiaSemana",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "horaFin": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/time-string@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 0
+                  }
+                }
+              },
+              "horaInicio": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/time-string@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 0
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "trabajadorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "trabajador": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "trabajadorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "activo": {
+                  "column": "activo"
+                },
+                "diaSemana": {
+                  "column": "diaSemana"
+                },
+                "horaFin": {
+                  "column": "horaFin"
+                },
+                "horaInicio": {
+                  "column": "horaInicio"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "trabajadorId": {
+                  "column": "trabajadorId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "horarioLaboral"
+            }
+          },
+          "Servicio": {
+            "fields": {
+              "activo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "descripcion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "duracionMinutos": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "precio": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "trabajadoresHabilitados": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "servicioId"
+                  ]
+                },
+                "to": {
+                  "model": "TrabajadorServicio",
+                  "namespace": "public"
+                }
+              },
+              "turnos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "servicioId"
+                  ]
+                },
+                "to": {
+                  "model": "Turno",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "activo": {
+                  "column": "activo"
+                },
+                "descripcion": {
+                  "column": "descripcion"
+                },
+                "duracionMinutos": {
+                  "column": "duracionMinutos"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "precio": {
+                  "column": "precio"
+                }
+              },
+              "namespaceId": "public",
+              "table": "servicio"
+            }
+          },
+          "TrabajadorServicio": {
+            "fields": {
+              "servicioId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "trabajadorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "servicio": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "servicioId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Servicio",
+                  "namespace": "public"
+                }
+              },
+              "trabajador": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "trabajadorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "servicioId": {
+                  "column": "servicioId"
+                },
+                "trabajadorId": {
+                  "column": "trabajadorId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "trabajadorServicio"
+            }
+          },
+          "Turno": {
+            "fields": {
+              "clienteId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "estado": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "EstadoTurno",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "fechaHoraFin": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 0
+                  }
+                }
+              },
+              "fechaHoraInicio": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 0
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivoCancelacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "servicioId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "trabajadorId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "cliente": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "clienteId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "public"
+                }
+              },
+              "servicio": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "servicioId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Servicio",
+                  "namespace": "public"
+                }
+              },
+              "trabajador": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "trabajadorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "clienteId": {
+                  "column": "clienteId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "estado": {
+                  "column": "estado"
+                },
+                "fechaHoraFin": {
+                  "column": "fechaHoraFin"
+                },
+                "fechaHoraInicio": {
+                  "column": "fechaHoraInicio"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "motivoCancelacion": {
+                  "column": "motivoCancelacion"
+                },
+                "servicioId": {
+                  "column": "servicioId"
+                },
+                "trabajadorId": {
+                  "column": "trabajadorId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "turno"
+            }
+          },
+          "Usuario": {
+            "fields": {
+              "activo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "apellido": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "email": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "passwordHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "rol": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "Rol",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              }
+            },
+            "relations": {
+              "horariosLaborales": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "trabajadorId"
+                  ]
+                },
+                "to": {
+                  "model": "HorarioLaboral",
+                  "namespace": "public"
+                }
+              },
+              "serviciosHabilitados": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "trabajadorId"
+                  ]
+                },
+                "to": {
+                  "model": "TrabajadorServicio",
+                  "namespace": "public"
+                }
+              },
+              "turnosComoCliente": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "clienteId"
+                  ]
+                },
+                "to": {
+                  "model": "Turno",
+                  "namespace": "public"
+                }
+              },
+              "turnosComoTrabajador": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "trabajadorId"
+                  ]
+                },
+                "to": {
+                  "model": "Turno",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "activo": {
+                  "column": "activo"
+                },
+                "apellido": {
+                  "column": "apellido"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "email": {
+                  "column": "email"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "passwordHash": {
+                  "column": "passwordHash"
+                },
+                "rol": {
+                  "column": "rol"
+                }
+              },
+              "namespaceId": "public",
+              "table": "usuario"
+            }
+          }
+        }
+      }
+    }
+  },
+  "storage": {
+    "namespaces": {
+      "public": {
+        "entries": {
+          "table": {
+            "horarioLaboral": {
+              "checks": [
+                {
+                  "expression": "\"diaSemana\" IN ('LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO')",
+                  "name": "horarioLaboral_diaSemana_check_245f84ed",
+                  "prefix": "horarioLaboral_diaSemana_check"
+                }
+              ],
+              "columns": {
+                "activo": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "diaSemana": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "DiaSemana",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "horaFin": {
+                  "codecId": "pg/time-string@1",
+                  "nativeType": "time",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 0
+                  }
+                },
+                "horaInicio": {
+                  "codecId": "pg/time-string@1",
+                  "nativeType": "time",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 0
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "trabajadorId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "trabajadorId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "horarioLaboral"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "usuario"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "trabajadorId",
+                    "diaSemana"
+                  ],
+                  "name": "horarioLaboral_trabajadorId_diaSemana_idx_79549a92",
+                  "prefix": "horarioLaboral_trabajadorId_diaSemana_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "trabajadorId"
+                  ],
+                  "name": "horarioLaboral_trabajadorId_idx_84784e38",
+                  "prefix": "horarioLaboral_trabajadorId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "servicio": {
+              "columns": {
+                "activo": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "descripcion": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "duracionMinutos": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "nombre": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "precio": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "trabajadorServicio": {
+              "columns": {
+                "servicioId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "trabajadorId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "trabajadorId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "trabajadorServicio"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "usuario"
+                  }
+                },
+                {
+                  "source": {
+                    "columns": [
+                      "servicioId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "trabajadorServicio"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "servicio"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "servicioId"
+                  ],
+                  "name": "trabajadorServicio_servicioId_idx_70be2758",
+                  "prefix": "trabajadorServicio_servicioId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "trabajadorId"
+                  ],
+                  "name": "trabajadorServicio_trabajadorId_idx_84784e38",
+                  "prefix": "trabajadorServicio_trabajadorId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "trabajadorId",
+                  "servicioId"
+                ]
+              },
+              "uniques": []
+            },
+            "turno": {
+              "checks": [
+                {
+                  "expression": "\"estado\" IN ('PENDIENTE_ASIGNACION', 'ASIGNADO', 'CONFIRMADO', 'RECHAZADO', 'CANCELADO', 'COMPLETADO')",
+                  "name": "turno_estado_check_7f0c7f43",
+                  "prefix": "turno_estado_check"
+                }
+              ],
+              "columns": {
+                "clienteId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "estado": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "EstadoTurno",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "fechaHoraFin": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 0
+                  }
+                },
+                "fechaHoraInicio": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 0
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "motivoCancelacion": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "servicioId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "trabajadorId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "clienteId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "turno"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "usuario"
+                  }
+                },
+                {
+                  "source": {
+                    "columns": [
+                      "trabajadorId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "turno"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "usuario"
+                  }
+                },
+                {
+                  "source": {
+                    "columns": [
+                      "servicioId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "turno"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "servicio"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "clienteId",
+                    "fechaHoraInicio"
+                  ],
+                  "name": "turno_clienteId_fechaHoraInicio_idx_4ee6b643",
+                  "prefix": "turno_clienteId_fechaHoraInicio_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "clienteId"
+                  ],
+                  "name": "turno_clienteId_idx_7ae16308",
+                  "prefix": "turno_clienteId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "servicioId",
+                    "fechaHoraInicio"
+                  ],
+                  "name": "turno_servicioId_fechaHoraInicio_idx_381332d6",
+                  "prefix": "turno_servicioId_fechaHoraInicio_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "servicioId"
+                  ],
+                  "name": "turno_servicioId_idx_70be2758",
+                  "prefix": "turno_servicioId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "trabajadorId",
+                    "fechaHoraInicio"
+                  ],
+                  "name": "turno_trabajadorId_fechaHoraInicio_idx_4eb15d60",
+                  "prefix": "turno_trabajadorId_fechaHoraInicio_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "trabajadorId"
+                  ],
+                  "name": "turno_trabajadorId_idx_84784e38",
+                  "prefix": "turno_trabajadorId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "usuario": {
+              "checks": [
+                {
+                  "expression": "\"rol\" IN ('CLIENTE', 'TRABAJADOR', 'ADMIN')",
+                  "name": "usuario_rol_check_dbee3567",
+                  "prefix": "usuario_rol_check"
+                }
+              ],
+              "columns": {
+                "activo": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "apellido": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "email": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "nombre": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "passwordHash": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "rol": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Rol",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "email"
+                  ]
+                }
+              ]
+            }
+          },
+          "valueSet": {
+            "DiaSemana": {
+              "kind": "valueSet",
+              "values": [
+                "LUNES",
+                "MARTES",
+                "MIERCOLES",
+                "JUEVES",
+                "VIERNES",
+                "SABADO",
+                "DOMINGO"
+              ]
+            },
+            "EstadoTurno": {
+              "kind": "valueSet",
+              "values": [
+                "PENDIENTE_ASIGNACION",
+                "ASIGNADO",
+                "CONFIRMADO",
+                "RECHAZADO",
+                "CANCELADO",
+                "COMPLETADO"
+              ]
+            },
+            "Rol": {
+              "kind": "valueSet",
+              "values": [
+                "CLIENTE",
+                "TRABAJADOR",
+                "ADMIN"
+              ]
+            }
+          }
+        },
+        "id": "public",
+        "kind": "postgres-schema"
+      }
+    },
+    "storageHash": "616baeac43fd202dd1033a957e08f649f2f467941be285bd91c7a794e1fdf56a"
+  },
+  "capabilities": {
+    "postgres": {
+      "distinctOn": true,
+      "jsonAgg": true,
+      "lateral": true,
+      "limit": true,
+      "orderBy": true,
+      "returning": true
+    },
+    "sql": {
+      "checkConstraint": true,
+      "defaultInInsert": true,
+      "enums": true,
+      "lateral": true,
+      "returning": true,
+      "scalarList": true
+    }
+  },
+  "extensions": {},
+  "meta": {},
+  "_generated": {
+    "warning": "⚠️  GENERATED FILE - DO NOT EDIT",
+    "message": "This file is automatically generated by \"prisma contract emit\".",
+    "regenerate": "To regenerate, run: prisma contract emit"
+  }
+}

@@ -1,0 +1,97 @@
+// use prisma-next
+
+enum Rol {
+  CLIENTE
+  TRABAJADOR
+  ADMIN
+}
+
+enum EstadoTurno {
+  PENDIENTE_ASIGNACION
+  ASIGNADO
+  CONFIRMADO
+  RECHAZADO
+  CANCELADO
+  COMPLETADO
+}
+
+enum DiaSemana {
+  LUNES
+  MARTES
+  MIERCOLES
+  JUEVES
+  VIERNES
+  SABADO
+  DOMINGO
+}
+
+model Usuario {
+  id           Int      @id @default(autoincrement())
+  nombre       String
+  apellido     String
+  email        String   @unique
+  passwordHash String
+  rol          Rol
+  activo       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  turnosComoCliente     Turno[]              @relation("ClienteTurnos")
+  turnosComoTrabajador  Turno[]              @relation("TrabajadorTurnos")
+  horariosLaborales     HorarioLaboral[]
+  serviciosHabilitados  TrabajadorServicio[]
+}
+
+model Servicio {
+  id              Int          @id @default(autoincrement())
+  nombre          String
+  descripcion     String?
+  duracionMinutos Int
+  precio          Decimal
+  activo          Boolean      @default(true)
+
+  turnos                  Turno[]
+  trabajadoresHabilitados TrabajadorServicio[]
+}
+
+model HorarioLaboral {
+  id           Int        @id @default(autoincrement())
+  trabajadorId Int
+  diaSemana    DiaSemana
+  horaInicio   TimeString(0)
+  horaFin      TimeString(0)
+  activo       Boolean    @default(true)
+
+  trabajador Usuario @relation(fields: [trabajadorId], references: [id])
+
+  @@index([trabajadorId, diaSemana])
+}
+
+model Turno {
+  id                Int              @id @default(autoincrement())
+  clienteId         Int
+  trabajadorId      Int?
+  servicioId        Int
+  fechaHoraInicio   TimestamptzString(0)
+  fechaHoraFin      TimestamptzString(0)
+  estado            EstadoTurno
+  motivoCancelacion String?
+  createdAt         TimestamptzString @default(now())
+
+  cliente    Usuario  @relation("ClienteTurnos", fields: [clienteId], references: [id])
+  trabajador Usuario? @relation("TrabajadorTurnos", fields: [trabajadorId], references: [id])
+  servicio   Servicio @relation(fields: [servicioId], references: [id])
+
+  @@index([clienteId, fechaHoraInicio])
+  @@index([trabajadorId, fechaHoraInicio])
+  @@index([servicioId, fechaHoraInicio])
+}
+
+model TrabajadorServicio {
+  trabajadorId Int
+  servicioId   Int
+
+  trabajador Usuario  @relation(fields: [trabajadorId], references: [id])
+  servicio   Servicio @relation(fields: [servicioId], references: [id])
+
+  @@id([trabajadorId, servicioId])
+}

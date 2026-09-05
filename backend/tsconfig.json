@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+
+    // File Layout
+    "rootDir": "./src",
+    "outDir": "./dist",
+
+    // Module Resolution
+    "module": "preserve",
+    "target": "ES2023",
+    "types": [
+      "node"
+    ],
+
+    // Language Features
+    "sourceMap": true,
+    "declaration": true,
+    "declarationMap": true,
+
+    // Type Checking
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+
+    // Module Interoperability
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noUncheckedSideEffectImports": true,
+    "moduleDetection": "force",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true
+  },
+  "include": ["src"]
+}
