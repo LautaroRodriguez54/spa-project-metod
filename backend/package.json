@@ -7,7 +7,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "tsc && node --test dist/tests/servicios.test.js",
+    "test": "tsc && node --test dist/tests/servicios.test.js dist/tests/usuarios.test.js",
     "contract:emit": "prisma contract emit"
   },
   "keywords": [],

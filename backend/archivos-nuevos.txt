@@ -1,0 +1,471 @@
+]633;E;for f in $(git ls-files --others --exclude-standard)\x3b do   echo "===== $f ====="\x3b   cat "$f"\x3b   echo\x3b done > archivos-nuevos.txt;07e99190-abb8-4d96-ae53-bb56426936e2]633;C===== archivos-nuevos.txt =====
+
+===== cambios-codex.txt =====
+diff --git a/backend/package.json b/backend/package.json
+index f1bd7b5..9c3a67e 100644
+--- a/backend/package.json
++++ b/backend/package.json
+@@ -7,7 +7,7 @@
+     "dev": "tsx watch src/server.ts",
+     "build": "tsc",
+     "start": "node dist/server.js",
+-    "test": "tsc && node --test dist/tests/servicios.test.js",
++    "test": "tsc && node --test dist/tests/servicios.test.js dist/tests/usuarios.test.js",
+     "contract:emit": "prisma contract emit"
+   },
+   "keywords": [],
+diff --git a/backend/src/app.ts b/backend/src/app.ts
+index a4beb46..95b816f 100644
+--- a/backend/src/app.ts
++++ b/backend/src/app.ts
+@@ -3,20 +3,26 @@ import { errorHandler } from './middlewares/error-handler.js';
+ import { createServiciosRouter } from './modules/servicios/servicio.routes.js';
+ import { PrismaServicioRepository } from './modules/servicios/servicio.repository.js';
+ import { ServicioService } from './modules/servicios/servicio.service.js';
++import { createUsuariosRouter } from './modules/usuarios/usuario.routes.js';
++import { PrismaUsuarioRepository } from './modules/usuarios/usuario.repository.js';
++import { UsuarioService } from './modules/usuarios/usuario.service.js';
+ 
+ export interface AppDependencies {
+   servicioService?: ServicioService;
++  usuarioService?: UsuarioService;
+ }
+ 
+ export function createApp(dependencies: AppDependencies = {}): Express {
+   const app = express();
+   const servicioService = dependencies.servicioService ?? new ServicioService(new PrismaServicioRepository());
++  const usuarioService = dependencies.usuarioService ?? new UsuarioService(new PrismaUsuarioRepository());
+ 
+   app.use(express.json());
+   app.get('/', (_req, res) => {
+     res.json({ mensaje: 'API de Sentirse Bien funcionando' });
+   });
+   app.use('/api/servicios', createServiciosRouter(servicioService));
++  app.use('/api/usuarios', createUsuariosRouter(usuarioService));
+   app.use(errorHandler);
+ 
+   return app;
+
+===== cambios-trackeados.txt =====
+diff --git a/backend/package.json b/backend/package.json
+index f1bd7b5..9c3a67e 100644
+--- a/backend/package.json
++++ b/backend/package.json
+@@ -7,7 +7,7 @@
+     "dev": "tsx watch src/server.ts",
+     "build": "tsc",
+     "start": "node dist/server.js",
+-    "test": "tsc && node --test dist/tests/servicios.test.js",
++    "test": "tsc && node --test dist/tests/servicios.test.js dist/tests/usuarios.test.js",
+     "contract:emit": "prisma contract emit"
+   },
+   "keywords": [],
+diff --git a/backend/src/app.ts b/backend/src/app.ts
+index a4beb46..95b816f 100644
+--- a/backend/src/app.ts
++++ b/backend/src/app.ts
+@@ -3,20 +3,26 @@ import { errorHandler } from './middlewares/error-handler.js';
+ import { createServiciosRouter } from './modules/servicios/servicio.routes.js';
+ import { PrismaServicioRepository } from './modules/servicios/servicio.repository.js';
+ import { ServicioService } from './modules/servicios/servicio.service.js';
++import { createUsuariosRouter } from './modules/usuarios/usuario.routes.js';
++import { PrismaUsuarioRepository } from './modules/usuarios/usuario.repository.js';
++import { UsuarioService } from './modules/usuarios/usuario.service.js';
+ 
+ export interface AppDependencies {
+   servicioService?: ServicioService;
++  usuarioService?: UsuarioService;
+ }
+ 
+ export function createApp(dependencies: AppDependencies = {}): Express {
+   const app = express();
+   const servicioService = dependencies.servicioService ?? new ServicioService(new PrismaServicioRepository());
++  const usuarioService = dependencies.usuarioService ?? new UsuarioService(new PrismaUsuarioRepository());
+ 
+   app.use(express.json());
+   app.get('/', (_req, res) => {
+     res.json({ mensaje: 'API de Sentirse Bien funcionando' });
+   });
+   app.use('/api/servicios', createServiciosRouter(servicioService));
++  app.use('/api/usuarios', createUsuariosRouter(usuarioService));
+   app.use(errorHandler);
+ 
+   return app;
+
+===== src/modules/usuarios/usuario.controller.ts =====
+import type { RequestHandler } from 'express';
+import type { UsuarioService } from './usuario.service.js';
+import { parseCreateUsuario, parseUpdateUsuario, parseUsuarioId } from './usuario.validation.js';
+
+interface UsuarioController {
+  getById: RequestHandler;
+  create: RequestHandler;
+  update: RequestHandler;
+  deactivate: RequestHandler;
+}
+
+export function createUsuarioController(service: UsuarioService): UsuarioController {
+  return {
+    getById: async (req, res) => res.status(200).json(await service.getById(parseId(req.params['id']))),
+    create: async (req, res) => res.status(201).json(await service.create(parseCreateUsuario(req.body))),
+    update: async (req, res) => res.status(200).json(
+      await service.update(parseId(req.params['id']), parseUpdateUsuario(req.body)),
+    ),
+    deactivate: async (req, res) => {
+      await service.deactivate(parseId(req.params['id']));
+      res.status(204).send();
+    },
+  };
+}
+
+function parseId(value: string | string[] | undefined): number {
+  return parseUsuarioId(typeof value === 'string' ? value : '');
+}
+
+===== src/modules/usuarios/usuario.repository.ts =====
+import { db } from '../../prisma/db.js';
+import type { UsuarioRecord } from './usuario.types.js';
+
+export interface UsuarioRepository {
+  findById(id: number): Promise<UsuarioRecord | null>;
+  findByEmail(email: string): Promise<UsuarioRecord | null>;
+  create(data: Omit<UsuarioRecord, 'id' | 'activo'>): Promise<UsuarioRecord>;
+  update(id: number, data: Partial<Omit<UsuarioRecord, 'id' | 'passwordHash'>>): Promise<void>;
+}
+
+export class PrismaUsuarioRepository implements UsuarioRepository {
+  async findById(id: number): Promise<UsuarioRecord | null> {
+    return db.orm.public.Usuario.where({ id }).first();
+  }
+
+  async findByEmail(email: string): Promise<UsuarioRecord | null> {
+    return db.orm.public.Usuario.where({ email }).first();
+  }
+
+  async create(data: Omit<UsuarioRecord, 'id' | 'activo'>): Promise<UsuarioRecord> {
+    return db.orm.public.Usuario.create(data);
+  }
+
+  async update(id: number, data: Partial<Omit<UsuarioRecord, 'id' | 'passwordHash'>>): Promise<void> {
+    await db.orm.public.Usuario.where({ id }).update(data);
+  }
+}
+
+===== src/modules/usuarios/usuario.routes.ts =====
+import { Router } from 'express';
+import { createUsuarioController } from './usuario.controller.js';
+import type { UsuarioService } from './usuario.service.js';
+
+export function createUsuariosRouter(service: UsuarioService): Router {
+  const router = Router();
+  const controller = createUsuarioController(service);
+  router.get('/:id', controller.getById);
+  router.post('/', controller.create);
+  router.patch('/:id', controller.update);
+  router.delete('/:id', controller.deactivate);
+  return router;
+}
+
+===== src/modules/usuarios/usuario.service.ts =====
+import { randomBytes, scrypt } from 'node:crypto';
+import { promisify } from 'node:util';
+import { AppError } from '../../errors/app-error.js';
+import type { ActualizarUsuarioInput, CrearUsuarioInput, UsuarioRecord, UsuarioResponse } from './usuario.types.js';
+import type { UsuarioRepository } from './usuario.repository.js';
+
+const scryptAsync = promisify(scrypt);
+
+export class UsuarioService {
+  constructor(private readonly repository: UsuarioRepository) {}
+
+  async getById(id: number): Promise<UsuarioResponse> {
+    return toResponse(await this.requireUsuario(id));
+  }
+
+  async create(input: CrearUsuarioInput): Promise<UsuarioResponse> {
+    await this.assertEmailAvailable(input.email);
+    const usuario = await this.repository.create({
+      nombre: input.nombre,
+      apellido: input.apellido,
+      email: input.email,
+      passwordHash: await hashPassword(input.password),
+      rol: input.rol,
+    });
+    return toResponse(usuario);
+  }
+
+  async update(id: number, input: ActualizarUsuarioInput): Promise<UsuarioResponse> {
+    await this.requireUsuario(id);
+    if (input.email !== undefined) {
+      await this.assertEmailAvailable(input.email, id);
+    }
+    await this.repository.update(id, input);
+    return this.getById(id);
+  }
+
+  async deactivate(id: number): Promise<void> {
+    await this.requireUsuario(id);
+    await this.repository.update(id, { activo: false });
+  }
+
+  private async requireUsuario(id: number): Promise<UsuarioRecord> {
+    const usuario = await this.repository.findById(id);
+    if (usuario === null) throw new AppError('Usuario no encontrado.', 404);
+    return usuario;
+  }
+
+  private async assertEmailAvailable(email: string, currentId?: number): Promise<void> {
+    const usuario = await this.repository.findByEmail(email);
+    if (usuario !== null && usuario.id !== currentId) {
+      throw new AppError('El email ya está registrado.', 409);
+    }
+  }
+}
+
+async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16);
+  const derived = await scryptAsync(password, salt, 64) as Buffer;
+  return `scrypt$${salt.toString('hex')}$${derived.toString('hex')}`;
+}
+
+function toResponse(usuario: UsuarioRecord): UsuarioResponse {
+  return {
+    id: usuario.id,
+    nombre: usuario.nombre,
+    apellido: usuario.apellido,
+    email: usuario.email,
+    rol: usuario.rol,
+    activo: usuario.activo,
+  };
+}
+
+===== src/modules/usuarios/usuario.types.ts =====
+export type Rol = 'CLIENTE' | 'TRABAJADOR' | 'ADMIN';
+
+export interface UsuarioRecord {
+  id: number;
+  nombre: string;
+  apellido: string;
+  email: string;
+  passwordHash: string;
+  rol: Rol;
+  activo: boolean;
+}
+
+export interface UsuarioResponse {
+  id: number;
+  nombre: string;
+  apellido: string;
+  email: string;
+  rol: Rol;
+  activo: boolean;
+}
+
+export interface CrearUsuarioInput {
+  nombre: string;
+  apellido: string;
+  email: string;
+  password: string;
+  rol: Rol;
+}
+
+export interface ActualizarUsuarioInput {
+  nombre?: string;
+  apellido?: string;
+  email?: string;
+  rol?: Rol;
+}
+
+===== src/modules/usuarios/usuario.validation.ts =====
+import { AppError } from '../../errors/app-error.js';
+import type { ActualizarUsuarioInput, CrearUsuarioInput, Rol } from './usuario.types.js';
+
+const createFields = new Set(['nombre', 'apellido', 'email', 'password', 'rol']);
+const updateFields = new Set(['nombre', 'apellido', 'email', 'rol']);
+const roles = new Set<Rol>(['CLIENTE', 'TRABAJADOR', 'ADMIN']);
+
+export function parseUsuarioId(value: string): number {
+  if (!/^[1-9]\d*$/.test(value)) throw new AppError('El ID del usuario es inválido.', 400);
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id > 2_147_483_647) throw new AppError('El ID del usuario es inválido.', 400);
+  return id;
+}
+
+export function parseCreateUsuario(body: unknown): CrearUsuarioInput {
+  const record = parseBody(body);
+  rejectUnknownFields(record, createFields);
+  return {
+    nombre: parseText(record.nombre, 'nombre', true),
+    apellido: parseText(record.apellido, 'apellido', true),
+    email: parseEmail(record.email, true),
+    password: parsePassword(record.password, true),
+    rol: parseRol(record.rol, true),
+  };
+}
+
+export function parseUpdateUsuario(body: unknown): ActualizarUsuarioInput {
+  const record = parseBody(body);
+  rejectUnknownFields(record, updateFields);
+  if (Object.keys(record).length === 0) {
+    throw new AppError('Se debe enviar al menos un campo para actualizar.', 400);
+  }
+  return {
+    ...(Object.hasOwn(record, 'nombre') ? { nombre: parseText(record.nombre, 'nombre', false) } : {}),
+    ...(Object.hasOwn(record, 'apellido') ? { apellido: parseText(record.apellido, 'apellido', false) } : {}),
+    ...(Object.hasOwn(record, 'email') ? { email: parseEmail(record.email, false) } : {}),
+    ...(Object.hasOwn(record, 'rol') ? { rol: parseRol(record.rol, false) } : {}),
+  };
+}
+
+function parseBody(value: unknown): Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new AppError('El cuerpo de la solicitud debe ser un objeto JSON.', 400);
+  }
+  return value as Record<string, unknown>;
+}
+
+function rejectUnknownFields(record: Record<string, unknown>, allowedFields: Set<string>): void {
+  for (const key of Object.keys(record)) {
+    if (!allowedFields.has(key)) throw new AppError(`El campo "${key}" no está permitido.`, 400);
+  }
+}
+
+function parseText(value: unknown, field: string, required: boolean): string {
+  if (value === undefined && required) throw new AppError(`El campo "${field}" es obligatorio.`, 400);
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new AppError(`El campo "${field}" debe ser un texto no vacío.`, 400);
+  }
+  return value.trim();
+}
+
+function parseEmail(value: unknown, required: boolean): string {
+  if (value === undefined && required) throw new AppError('El campo "email" es obligatorio.', 400);
+  if (typeof value !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
+    throw new AppError('El campo "email" debe ser un email válido.', 400);
+  }
+  return value.trim().toLowerCase();
+}
+
+function parsePassword(value: unknown, required: boolean): string {
+  if (value === undefined && required) throw new AppError('El campo "password" es obligatorio.', 400);
+  if (typeof value !== 'string' || value.length < 8) {
+    throw new AppError('El campo "password" debe tener al menos 8 caracteres.', 400);
+  }
+  return value;
+}
+
+function parseRol(value: unknown, required: boolean): Rol {
+  if (value === undefined && required) throw new AppError('El campo "rol" es obligatorio.', 400);
+  if (typeof value !== 'string' || !roles.has(value as Rol)) {
+    throw new AppError('El campo "rol" es inválido.', 400);
+  }
+  return value as Rol;
+}
+
+===== src/tests/usuarios.test.ts =====
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import test from 'node:test';
+import type { Express } from 'express';
+import { createApp } from '../app.js';
+import type { UsuarioRepository } from '../modules/usuarios/usuario.repository.js';
+import { UsuarioService } from '../modules/usuarios/usuario.service.js';
+import type { UsuarioRecord } from '../modules/usuarios/usuario.types.js';
+
+class MemoryUsuarioRepository implements UsuarioRepository {
+  private nextId = 3;
+  private readonly records: UsuarioRecord[];
+
+  constructor(records: UsuarioRecord[]) {
+    this.records = records.map(clone);
+  }
+
+  async findById(id: number): Promise<UsuarioRecord | null> {
+    const usuario = this.records.find((item) => item.id === id);
+    return usuario === undefined ? null : clone(usuario);
+  }
+
+  async findByEmail(email: string): Promise<UsuarioRecord | null> {
+    const usuario = this.records.find((item) => item.email === email);
+    return usuario === undefined ? null : clone(usuario);
+  }
+
+  async create(data: Omit<UsuarioRecord, 'id' | 'activo'>): Promise<UsuarioRecord> {
+    const usuario: UsuarioRecord = { id: this.nextId++, activo: true, ...data };
+    this.records.push(usuario);
+    return clone(usuario);
+  }
+
+  async update(id: number, data: Partial<Omit<UsuarioRecord, 'id' | 'passwordHash'>>): Promise<void> {
+    const index = this.records.findIndex((item) => item.id === id);
+    if (index >= 0) this.records[index] = { ...this.records[index]!, ...data };
+  }
+}
+
+function appWith(records: UsuarioRecord[]): Express {
+  return createApp({ usuarioService: new UsuarioService(new MemoryUsuarioRepository(records)) });
+}
+
+async function request(app: Express, path: string, init?: RequestInit): Promise<Response> {
+  const server = createServer(app);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address !== null && typeof address !== 'string');
+  try {
+    return await fetch(`http://127.0.0.1:${address.port}${path}`, init);
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+}
+
+const existing: UsuarioRecord = { id: 1, nombre: 'Ana', apellido: 'Pérez', email: 'ana@example.com', passwordHash: 'scrypt$test', rol: 'CLIENTE', activo: true };
+
+test('obtiene un usuario sin exponer passwordHash', async () => {
+  const response = await request(appWith([existing]), '/api/usuarios/1');
+  assert.equal(response.status, 200);
+  const body = await response.json() as Record<string, unknown>;
+  assert.equal(body['email'], 'ana@example.com');
+  assert.equal('passwordHash' in body, false);
+});
+
+test('crea un usuario activo y no expone su hash', async () => {
+  const response = await request(appWith([]), '/api/usuarios', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ nombre: 'Luis', apellido: 'Gómez', email: 'luis@example.com', password: 'secreto123', rol: 'TRABAJADOR' }),
+  });
+  assert.equal(response.status, 201);
+  const body = await response.json() as Record<string, unknown>;
+  assert.equal(body['activo'], true);
+  assert.equal('passwordHash' in body, false);
+});
+
+test('rechaza emails duplicados', async () => {
+  const response = await request(appWith([existing]), '/api/usuarios', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ nombre: 'Otra', apellido: 'Persona', email: 'ANA@example.com', password: 'secreto123', rol: 'CLIENTE' }),
+  });
+  assert.equal(response.status, 409);
+});
+
+test('actualiza campos permitidos y rechaza passwordHash', async () => {
+  const app = appWith([existing]);
+  const updated = await request(app, '/api/usuarios/1', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre: 'Ana María', rol: 'ADMIN' }) });
+  assert.equal(updated.status, 200);
+  assert.equal((await updated.json() as { rol: string }).rol, 'ADMIN');
+  const rejected = await request(app, '/api/usuarios/1', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ passwordHash: 'nuevo' }) });
+  assert.equal(rejected.status, 400);
+});
+
+test('devuelve 404 para usuario inexistente y hace baja lógica', async () => {
+  assert.equal((await request(appWith([]), '/api/usuarios/9')).status, 404);
+  const app = appWith([existing]);
+  assert.equal((await request(app, '/api/usuarios/1', { method: 'DELETE' })).status, 204);
+  assert.equal((await request(app, '/api/usuarios/1')).status, 200);
+});
+
+function clone(usuario: UsuarioRecord): UsuarioRecord {
+  return { ...usuario };
+}
+
