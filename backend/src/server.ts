@@ -1,14 +1,7 @@
-import express from "express";
-
-const app = express();
+import { createApp } from './app.js';
 
 const PORT = 3000;
-
-app.get("/", (_req, res) => {
-  res.json({
-    mensaje: "API de Sentirse Bien funcionando",
-  });
-});
+const app = createApp();
 
 app.listen(PORT, () => {
   console.log(`Servidor ejecutándose en http://localhost:${PORT}`);
