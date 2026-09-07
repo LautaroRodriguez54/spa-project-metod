@@ -4,6 +4,10 @@ import { createServer } from 'node:http';
 import test from 'node:test';
 import type { Express } from 'express';
 import { createApp } from '../app.js';
+import { hashSessionToken } from '../modules/auth/auth.crypto.js';
+import { MemorySessionRepository } from '../modules/auth/auth.repository.js';
+import { AuthService } from '../modules/auth/auth.service.js';
+import type { SesionRecord } from '../modules/auth/auth.types.js';
 import type { UsuarioRepository } from '../modules/usuarios/usuario.repository.js';
 import { UsuarioService } from '../modules/usuarios/usuario.service.js';
 import type { UsuarioRecord } from '../modules/usuarios/usuario.types.js';
@@ -32,72 +36,293 @@ class MemoryUsuarioRepository implements UsuarioRepository {
     return clone(usuario);
   }
 
-  async update(id: number, data: Partial<Omit<UsuarioRecord, 'id' | 'passwordHash'>>): Promise<void> {
+  async update(
+    id: number,
+    data: Partial<Omit<UsuarioRecord, 'id' | 'passwordHash'>>,
+  ): Promise<void> {
     const index = this.records.findIndex((item) => item.id === id);
     if (index >= 0) this.records[index] = { ...this.records[index]!, ...data };
   }
 }
 
-function appWith(records: UsuarioRecord[]): Express {
-  return createApp({ usuarioService: new UsuarioService(new MemoryUsuarioRepository(records)) });
+function appWith(
+  records: UsuarioRecord[],
+  sessions: SesionRecord[] = [],
+): Express {
+  const userRepository = new MemoryUsuarioRepository(records);
+  const sessionRepository = new MemorySessionRepository(sessions);
+  const authService = new AuthService(userRepository, sessionRepository);
+
+  return createApp({
+    usuarioRepository: userRepository,
+    sessionRepository,
+    authService,
+    usuarioService: new UsuarioService(userRepository),
+  });
 }
 
-async function request(app: Express, path: string, init?: RequestInit): Promise<Response> {
+async function request(
+  app: Express,
+  path: string,
+  init?: RequestInit,
+): Promise<Response> {
   const server = createServer(app);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
   assert.ok(address !== null && typeof address !== 'string');
+
   try {
     return await fetch(`http://127.0.0.1:${address.port}${path}`, init);
   } finally {
-    await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
   }
 }
 
-const existing: UsuarioRecord = { id: 1, nombre: 'Ana', apellido: 'Pérez', email: 'ana@example.com', passwordHash: 'scrypt$test', rol: 'CLIENTE', activo: true };
+const existing: UsuarioRecord = {
+  id: 1,
+  nombre: 'Ana',
+  apellido: 'Pérez',
+  email: 'ana@example.com',
+  passwordHash: 'scrypt$test',
+  rol: 'CLIENTE',
+  activo: true,
+};
 
 test('obtiene un usuario sin exponer passwordHash', async () => {
   const response = await request(appWith([existing]), '/api/usuarios/1');
+
   assert.equal(response.status, 200);
+
   const body = await response.json() as Record<string, unknown>;
+
   assert.equal(body['email'], 'ana@example.com');
   assert.equal('passwordHash' in body, false);
 });
 
 test('crea un usuario activo y no expone su hash', async () => {
   const response = await request(appWith([]), '/api/usuarios', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ nombre: 'Luis', apellido: 'Gómez', email: 'luis@example.com', password: 'secreto123', rol: 'TRABAJADOR' }),
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      nombre: 'Luis',
+      apellido: 'Gómez',
+      email: 'luis@example.com',
+      password: 'secreto123',
+      rol: 'TRABAJADOR',
+    }),
   });
+
   assert.equal(response.status, 201);
+
   const body = await response.json() as Record<string, unknown>;
+
   assert.equal(body['activo'], true);
   assert.equal('passwordHash' in body, false);
 });
 
 test('rechaza emails duplicados', async () => {
   const response = await request(appWith([existing]), '/api/usuarios', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ nombre: 'Otra', apellido: 'Persona', email: 'ANA@example.com', password: 'secreto123', rol: 'CLIENTE' }),
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      nombre: 'Otra',
+      apellido: 'Persona',
+      email: 'ANA@example.com',
+      password: 'secreto123',
+      rol: 'CLIENTE',
+    }),
   });
+
   assert.equal(response.status, 409);
 });
 
 test('actualiza campos permitidos y rechaza passwordHash', async () => {
-  const app = appWith([existing]);
-  const updated = await request(app, '/api/usuarios/1', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre: 'Ana María', rol: 'ADMIN' }) });
+  const admin: UsuarioRecord = {
+    id: 2,
+    nombre: 'Admin',
+    apellido: 'Sistema',
+    email: 'admin@example.com',
+    passwordHash: 'scrypt$hash',
+    rol: 'ADMIN',
+    activo: true,
+  };
+
+  const adminToken = 'admin-test-token';
+
+  const session: SesionRecord = {
+    id: 1,
+    usuarioId: 2,
+    tokenHash: hashSessionToken(adminToken),
+    expiresAt: new Date(Date.now() + 1000 * 60 * 60),
+    createdAt: new Date(),
+  };
+
+  const app = appWith([existing, admin], [session]);
+
+  const updated = await request(app, '/api/usuarios/1', {
+    method: 'PATCH',
+    headers: {
+      'content-type': 'application/json',
+      cookie: `session=${adminToken}`,
+    },
+    body: JSON.stringify({
+      nombre: 'Ana María',
+      rol: 'ADMIN',
+    }),
+  });
+
   assert.equal(updated.status, 200);
   assert.equal((await updated.json() as { rol: string }).rol, 'ADMIN');
-  const rejected = await request(app, '/api/usuarios/1', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ passwordHash: 'nuevo' }) });
+
+  const rejected = await request(app, '/api/usuarios/1', {
+    method: 'PATCH',
+    headers: {
+      'content-type': 'application/json',
+      cookie: `session=${adminToken}`,
+    },
+    body: JSON.stringify({
+      passwordHash: 'nuevo',
+    }),
+  });
+
   assert.equal(rejected.status, 400);
 });
 
+test('rechaza actualizar un usuario sin autenticación', async () => {
+  const response = await request(appWith([existing]), '/api/usuarios/1', {
+    method: 'PATCH',
+    headers: {
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      nombre: 'Nuevo nombre',
+    }),
+  });
+
+  assert.equal(response.status, 401);
+});
+
+test('rechaza actualizar un usuario si el autenticado no es ADMIN', async () => {
+  const cliente: UsuarioRecord = {
+    id: 2,
+    nombre: 'Cliente',
+    apellido: 'Prueba',
+    email: 'cliente@example.com',
+    passwordHash: 'scrypt$hash',
+    rol: 'CLIENTE',
+    activo: true,
+  };
+
+  const clienteToken = 'cliente-test-token';
+
+  const session: SesionRecord = {
+    id: 1,
+    usuarioId: 2,
+    tokenHash: hashSessionToken(clienteToken),
+    expiresAt: new Date(Date.now() + 1000 * 60 * 60),
+    createdAt: new Date(),
+  };
+
+  const app = appWith([existing, cliente], [session]);
+
+  const response = await request(app, '/api/usuarios/1', {
+    method: 'PATCH',
+    headers: {
+      'content-type': 'application/json',
+      cookie: `session=${clienteToken}`,
+    },
+    body: JSON.stringify({
+      nombre: 'Nuevo nombre',
+    }),
+  });
+
+  assert.equal(response.status, 403);
+});
+
 test('devuelve 404 para usuario inexistente y hace baja lógica', async () => {
-  assert.equal((await request(appWith([]), '/api/usuarios/9')).status, 404);
-  const app = appWith([existing]);
-  assert.equal((await request(app, '/api/usuarios/1', { method: 'DELETE' })).status, 204);
-  assert.equal((await request(app, '/api/usuarios/1')).status, 200);
+  assert.equal(
+    (await request(appWith([]), '/api/usuarios/9')).status,
+    404,
+  );
+
+  const admin: UsuarioRecord = {
+    id: 2,
+    nombre: 'Admin',
+    apellido: 'Sistema',
+    email: 'admin-delete@example.com',
+    passwordHash: 'scrypt$hash',
+    rol: 'ADMIN',
+    activo: true,
+  };
+
+  const adminToken = 'admin-delete-test-token';
+
+  const session: SesionRecord = {
+    id: 1,
+    usuarioId: 2,
+    tokenHash: hashSessionToken(adminToken),
+    expiresAt: new Date(Date.now() + 1000 * 60 * 60),
+    createdAt: new Date(),
+  };
+
+  const app = appWith([existing, admin], [session]);
+
+  const response = await request(app, '/api/usuarios/1', {
+    method: 'DELETE',
+    headers: {
+      cookie: `session=${adminToken}`,
+    },
+  });
+
+  assert.equal(response.status, 204);
+
+  const userAfterDelete = await request(app, '/api/usuarios/1');
+
+  assert.equal(userAfterDelete.status, 200);
+});
+
+test('rechaza eliminar un usuario sin autenticación', async () => {
+  const response = await request(appWith([existing]), '/api/usuarios/1', {
+    method: 'DELETE',
+  });
+
+  assert.equal(response.status, 401);
+});
+
+test('rechaza eliminar un usuario si el autenticado no es ADMIN', async () => {
+  const cliente: UsuarioRecord = {
+    id: 2,
+    nombre: 'Cliente',
+    apellido: 'Prueba',
+    email: 'cliente-delete@example.com',
+    passwordHash: 'scrypt$hash',
+    rol: 'CLIENTE',
+    activo: true,
+  };
+
+  const clienteToken = 'cliente-delete-test-token';
+
+  const session: SesionRecord = {
+    id: 1,
+    usuarioId: 2,
+    tokenHash: hashSessionToken(clienteToken),
+    expiresAt: new Date(Date.now() + 1000 * 60 * 60),
+    createdAt: new Date(),
+  };
+
+  const app = appWith([existing, cliente], [session]);
+
+  const response = await request(app, '/api/usuarios/1', {
+    method: 'DELETE',
+    headers: {
+      cookie: `session=${clienteToken}`,
+    },
+  });
+
+  assert.equal(response.status, 403);
 });
 
 function clone(usuario: UsuarioRecord): UsuarioRecord {

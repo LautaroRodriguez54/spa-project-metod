@@ -1,5 +1,4 @@
 import express, { type Express } from 'express';
-import { createOptionalAuth } from './middlewares/auth.middleware.js';
 import { errorHandler } from './middlewares/error-handler.js';
 import { PrismaSessionRepository, type SessionRepository } from './modules/auth/auth.repository.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
@@ -37,7 +36,7 @@ export function createApp(dependencies: AppDependencies = {}): Express {
 
   app.use('/api/auth', createAuthRouter(authService));
   app.use('/api/servicios', createServiciosRouter(servicioService, authService));
-  app.use('/api/usuarios', createUsuariosRouter(usuarioService, createOptionalAuth(authService)));
+  app.use('/api/usuarios', createUsuariosRouter(usuarioService, authService));
 
   if (dependencies.extraRoutes) {
     dependencies.extraRoutes(app);
