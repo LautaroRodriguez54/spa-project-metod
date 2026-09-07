@@ -1,0 +1,203 @@
+[
+  {
+    "id": "table.sesion",
+    "label": "Create table \"sesion\"",
+    "summary": "Creates table \"sesion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "sesion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"sesion\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sesion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"sesion\"",
+        "sql": "CREATE TABLE \"public\".\"sesion\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"expiresAt\" timestamptz NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"tokenHash\" text NOT NULL,\n  \"usuarioId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"sesion\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sesion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.sesion.sesion_tokenHash_key",
+    "label": "Add unique constraint on \"sesion\" (tokenHash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "sesion_tokenHash_key",
+        "table": "sesion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"sesion_tokenHash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sesion_tokenHash_key",
+          "public",
+          "\"public\".\"sesion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"sesion_tokenHash_key\"",
+        "sql": "ALTER TABLE \"public\".\"sesion\" ADD CONSTRAINT \"sesion_tokenHash_key\" UNIQUE (\"tokenHash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"sesion_tokenHash_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sesion_tokenHash_key",
+          "public",
+          "\"public\".\"sesion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.sesion.sesion_expiresAt_idx_6b6b8c10",
+    "label": "Create index \"sesion_expiresAt_idx_6b6b8c10\" on \"sesion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "sesion_expiresAt_idx_6b6b8c10",
+        "table": "sesion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"sesion_expiresAt_idx_6b6b8c10\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sesion_expiresAt_idx_6b6b8c10\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"sesion_expiresAt_idx_6b6b8c10\"",
+        "sql": "CREATE INDEX \"sesion_expiresAt_idx_6b6b8c10\" ON \"public\".\"sesion\" (\"expiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"sesion_expiresAt_idx_6b6b8c10\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sesion_expiresAt_idx_6b6b8c10\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.sesion.sesion_usuarioId_idx_5f01c7d6",
+    "label": "Create index \"sesion_usuarioId_idx_5f01c7d6\" on \"sesion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "sesion_usuarioId_idx_5f01c7d6",
+        "table": "sesion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"sesion_usuarioId_idx_5f01c7d6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sesion_usuarioId_idx_5f01c7d6\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"sesion_usuarioId_idx_5f01c7d6\"",
+        "sql": "CREATE INDEX \"sesion_usuarioId_idx_5f01c7d6\" ON \"public\".\"sesion\" (\"usuarioId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"sesion_usuarioId_idx_5f01c7d6\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sesion_usuarioId_idx_5f01c7d6\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.sesion.sesion_usuarioId_fkey",
+    "label": "Add foreign key \"sesion_usuarioId_fkey\" on \"sesion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "sesion_usuarioId_fkey",
+        "table": "sesion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"sesion_usuarioId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sesion_usuarioId_fkey",
+          "public",
+          "\"public\".\"sesion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"sesion_usuarioId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"sesion\"\nADD CONSTRAINT \"sesion_usuarioId_fkey\"\nFOREIGN KEY (\"usuarioId\")\nREFERENCES \"public\".\"usuario\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"sesion_usuarioId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sesion_usuarioId_fkey",
+          "public",
+          "\"public\".\"sesion\""
+        ]
+      }
+    ]
+  }
+]

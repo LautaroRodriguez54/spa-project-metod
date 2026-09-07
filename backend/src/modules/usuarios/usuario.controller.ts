@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express';
+import { AppError } from '../../errors/app-error.js';
 import type { UsuarioService } from './usuario.service.js';
 import { parseCreateUsuario, parseUpdateUsuario, parseUsuarioId } from './usuario.validation.js';
 
@@ -12,7 +13,13 @@ interface UsuarioController {
 export function createUsuarioController(service: UsuarioService): UsuarioController {
   return {
     getById: async (req, res) => res.status(200).json(await service.getById(parseId(req.params['id']))),
-    create: async (req, res) => res.status(201).json(await service.create(parseCreateUsuario(req.body))),
+    create: async (req, res) => {
+      const input = parseCreateUsuario(req.body);
+      if (input.rol === 'ADMIN' && req.usuario?.rol !== 'ADMIN') {
+        throw new AppError('No tienes permisos para crear usuarios administradores.', 403);
+      }
+      res.status(201).json(await service.create(input));
+    },
     update: async (req, res) => res.status(200).json(
       await service.update(parseId(req.params['id']), parseUpdateUsuario(req.body)),
     ),

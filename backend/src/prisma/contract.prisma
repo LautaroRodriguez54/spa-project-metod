@@ -39,6 +39,20 @@ model Usuario {
   turnosComoTrabajador  Turno[]              @relation("TrabajadorTurnos")
   horariosLaborales     HorarioLaboral[]
   serviciosHabilitados  TrabajadorServicio[]
+  sesiones              Sesion[]
+}
+
+model Sesion {
+  id        Int             @id @default(autoincrement())
+  usuarioId Int
+  tokenHash String          @unique
+  expiresAt TimestamptzString
+  createdAt TimestamptzString @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@index([usuarioId])
+  @@index([expiresAt])
 }
 
 model Servicio {

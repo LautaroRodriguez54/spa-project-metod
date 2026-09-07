@@ -20,7 +20,7 @@ export function parseCreateUsuario(body: unknown): CrearUsuarioInput {
     apellido: parseText(record.apellido, 'apellido', true),
     email: parseEmail(record.email, true),
     password: parsePassword(record.password, true),
-    rol: parseRol(record.rol, true),
+    rol: parseRol(record.rol, false),
   };
 }
 
@@ -76,6 +76,7 @@ function parsePassword(value: unknown, required: boolean): string {
 }
 
 function parseRol(value: unknown, required: boolean): Rol {
+  if (value === undefined && !required) return 'CLIENTE';
   if (value === undefined && required) throw new AppError('El campo "rol" es obligatorio.', 400);
   if (typeof value !== 'string' || !roles.has(value as Rol)) {
     throw new AppError('El campo "rol" es inválido.', 400);

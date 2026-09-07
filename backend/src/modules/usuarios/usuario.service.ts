@@ -1,10 +1,7 @@
-import { randomBytes, scrypt } from 'node:crypto';
-import { promisify } from 'node:util';
 import { AppError } from '../../errors/app-error.js';
+import { hashPassword } from '../auth/auth.crypto.js';
 import type { ActualizarUsuarioInput, CrearUsuarioInput, UsuarioRecord, UsuarioResponse } from './usuario.types.js';
 import type { UsuarioRepository } from './usuario.repository.js';
-
-const scryptAsync = promisify(scrypt);
 
 export class UsuarioService {
   constructor(private readonly repository: UsuarioRepository) {}
@@ -53,13 +50,7 @@ export class UsuarioService {
   }
 }
 
-async function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(16);
-  const derived = await scryptAsync(password, salt, 64) as Buffer;
-  return `scrypt$${salt.toString('hex')}$${derived.toString('hex')}`;
-}
-
-function toResponse(usuario: UsuarioRecord): UsuarioResponse {
+export function toUsuarioResponse(usuario: UsuarioRecord): UsuarioResponse {
   return {
     id: usuario.id,
     nombre: usuario.nombre,
@@ -69,3 +60,5 @@ function toResponse(usuario: UsuarioRecord): UsuarioResponse {
     activo: usuario.activo,
   };
 }
+
+const toResponse = toUsuarioResponse;
