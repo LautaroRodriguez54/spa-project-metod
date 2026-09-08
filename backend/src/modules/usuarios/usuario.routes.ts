@@ -19,6 +19,10 @@ export function createUsuariosRouter(
   const requireAuth = createRequireAuth(authService);
   const requireAdmin = requireRole('ADMIN');
 
+  // Gestión de usuarios por rol: requiere autenticación y rol ADMIN.
+  router.get('/', requireAuth, requireAdmin, controller.getByRole);
+
+  // Consulta de usuario por ID.
   router.get('/:id', controller.getById);
 
   // Registro público; el controller impide crear ADMIN sin autorización.

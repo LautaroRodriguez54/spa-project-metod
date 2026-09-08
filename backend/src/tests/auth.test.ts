@@ -10,7 +10,7 @@ import { AuthService } from '../modules/auth/auth.service.js';
 import type { SesionRecord } from '../modules/auth/auth.types.js';
 import type { UsuarioRepository } from '../modules/usuarios/usuario.repository.js';
 import { UsuarioService } from '../modules/usuarios/usuario.service.js';
-import type { UsuarioRecord } from '../modules/usuarios/usuario.types.js';
+import type { Rol, UsuarioRecord } from '../modules/usuarios/usuario.types.js';
 import { createRequireAuth, requireRole } from '../middlewares/auth.middleware.js';
 
 class TestUsuarioRepository implements UsuarioRepository {
@@ -42,6 +42,10 @@ class TestUsuarioRepository implements UsuarioRepository {
     if (index >= 0) {
       this.records[index] = { ...this.records[index]!, ...data };
     }
+  }
+
+  async findByRole(rol: Rol): Promise<UsuarioRecord[]> {
+    return this.records.filter((usuario) => usuario.rol === rol && usuario.activo);
   }
 }
 
@@ -470,7 +474,7 @@ test('creación de usuario: usuario público no puede crear un usuario con rol A
 
   assert.equal(response.status, 403);
   const body = (await response.json()) as { error: { message: string } };
-  assert.equal(body.error.message, 'No tienes permisos para crear usuarios administradores.');
+  assert.equal(body.error.message, 'No tienes permisos para crear usuarios con este rol.');
 });
 
 test('creación de usuario: registro público sin rol asigna CLIENTE por defecto', async () => {

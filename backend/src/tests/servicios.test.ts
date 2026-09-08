@@ -11,7 +11,7 @@ import type { ServicioRepository } from '../modules/servicios/servicio.repositor
 import { ServicioService } from '../modules/servicios/servicio.service.js';
 import type { ServicioRecord } from '../modules/servicios/servicio.types.js';
 import type { UsuarioRepository } from '../modules/usuarios/usuario.repository.js';
-import type { UsuarioRecord } from '../modules/usuarios/usuario.types.js';
+import type { Rol, UsuarioRecord } from '../modules/usuarios/usuario.types.js';
 
 class MemoryServicioRepository implements ServicioRepository {
   private nextId = 3;
@@ -67,6 +67,10 @@ class TestUsuarioRepository implements UsuarioRepository {
   async update(id: number, data: Partial<Omit<UsuarioRecord, 'id' | 'passwordHash'>>): Promise<void> {
     const index = this.records.findIndex((u) => u.id === id);
     if (index >= 0) this.records[index] = { ...this.records[index]!, ...data };
+  }
+
+  async findByRole(rol: Rol): Promise<UsuarioRecord[]> {
+    return this.records.filter((usuario) => usuario.rol === rol && usuario.activo);
   }
 }
 

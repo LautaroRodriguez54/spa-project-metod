@@ -10,7 +10,7 @@ import { AuthService } from '../modules/auth/auth.service.js';
 import type { SesionRecord } from '../modules/auth/auth.types.js';
 import type { UsuarioRepository } from '../modules/usuarios/usuario.repository.js';
 import { UsuarioService } from '../modules/usuarios/usuario.service.js';
-import type { UsuarioRecord } from '../modules/usuarios/usuario.types.js';
+import type { UsuarioRecord, Rol } from '../modules/usuarios/usuario.types.js';
 
 class MemoryUsuarioRepository implements UsuarioRepository {
   private nextId = 3;
@@ -23,6 +23,10 @@ class MemoryUsuarioRepository implements UsuarioRepository {
   async findById(id: number): Promise<UsuarioRecord | null> {
     const usuario = this.records.find((item) => item.id === id);
     return usuario === undefined ? null : clone(usuario);
+  }
+
+  async findByRole(rol: Rol): Promise<UsuarioRecord[]> {
+    return this.records.filter((usuario) => usuario.rol === rol && usuario.activo);
   }
 
   async findByEmail(email: string): Promise<UsuarioRecord | null> {
@@ -111,7 +115,7 @@ test('crea un usuario activo y no expone su hash', async () => {
       apellido: 'Gómez',
       email: 'luis@example.com',
       password: 'secreto123',
-      rol: 'TRABAJADOR',
+      rol: 'CLIENTE',
     }),
   });
 
@@ -121,6 +125,191 @@ test('crea un usuario activo y no expone su hash', async () => {
 
   assert.equal(body['activo'], true);
   assert.equal('passwordHash' in body, false);
+});
+
+test('rechaza crear un TRABAJADOR sin autenticación ADMIN', async () => {
+  const response = await request(appWith([]), '/api/usuarios', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      nombre: 'Luis',
+      apellido: 'Gómez',
+      email: 'luis@example.com',
+      password: 'secreto123',
+      rol: 'TRABAJADOR',
+    }),
+  });
+
+  assert.equal(response.status, 403);
+});
+
+test('permite a un ADMIN crear un TRABAJADOR', async () => {
+  const admin: UsuarioRecord = {
+    id: 2,
+    nombre: 'Admin',
+    apellido: 'Sistema',
+    email: 'admin-create@example.com',
+    passwordHash: 'scrypt$hash',
+    rol: 'ADMIN',
+    activo: true,
+  };
+
+  const adminToken = 'admin-create-test-token';
+
+  const session: SesionRecord = {
+    id: 1,
+    usuarioId: 2,
+    tokenHash: hashSessionToken(adminToken),
+    expiresAt: new Date(Date.now() + 1000 * 60 * 60),
+    createdAt: new Date(),
+  };
+
+  const app = appWith([admin], [session]);
+
+  const response = await request(app, '/api/usuarios', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      cookie: `session=${adminToken}`,
+    },
+    body: JSON.stringify({
+      nombre: 'Luis',
+      apellido: 'Gómez',
+      email: 'luis@example.com',
+      password: 'secreto123',
+      rol: 'TRABAJADOR',
+    }),
+  });
+
+  assert.equal(response.status, 201);
+
+  const body = await response.json() as Record<string, unknown>;
+
+  assert.equal(body['rol'], 'TRABAJADOR');
+  assert.equal(body['activo'], true);
+  assert.equal('passwordHash' in body, false);
+});
+
+test('permite a un ADMIN obtener trabajadores activos', async () => {
+  const admin: UsuarioRecord = {
+    id: 2,
+    nombre: 'Admin',
+    apellido: 'Sistema',
+    email: 'admin-workers@example.com',
+    passwordHash: 'scrypt$hash',
+    rol: 'ADMIN',
+    activo: true,
+  };
+
+  const trabajador: UsuarioRecord = {
+    id: 3,
+    nombre: 'Luis',
+    apellido: 'Gómez',
+    email: 'luis@example.com',
+    passwordHash: 'scrypt$hash',
+    rol: 'TRABAJADOR',
+    activo: true,
+  };
+
+  const trabajadorInactivo: UsuarioRecord = {
+    id: 4,
+    nombre: 'Pedro',
+    apellido: 'López',
+    email: 'pedro@example.com',
+    passwordHash: 'scrypt$hash',
+    rol: 'TRABAJADOR',
+    activo: false,
+  };
+
+  const cliente: UsuarioRecord = {
+    id: 5,
+    nombre: 'Ana',
+    apellido: 'Pérez',
+    email: 'ana-workers@example.com',
+    passwordHash: 'scrypt$hash',
+    rol: 'CLIENTE',
+    activo: true,
+  };
+
+  const adminToken = 'admin-workers-test-token';
+
+  const session: SesionRecord = {
+    id: 1,
+    usuarioId: 2,
+    tokenHash: hashSessionToken(adminToken),
+    expiresAt: new Date(Date.now() + 1000 * 60 * 60),
+    createdAt: new Date(),
+  };
+
+  const app = appWith(
+    [admin, trabajador, trabajadorInactivo, cliente],
+    [session],
+  );
+
+  const response = await request(
+    app,
+    '/api/usuarios?rol=TRABAJADOR',
+    {
+      headers: {
+        cookie: `session=${adminToken}`,
+      },
+    },
+  );
+
+  assert.equal(response.status, 200);
+
+  const body = await response.json() as Array<Record<string, unknown>>;
+
+  assert.equal(body.length, 1);
+  assert.equal(body[0]?.['id'], 3);
+  assert.equal(body[0]?.['rol'], 'TRABAJADOR');
+  assert.equal(body[0]?.['activo'], true);
+  assert.equal('passwordHash' in body[0]!, false);
+});
+
+test('rechaza obtener trabajadores sin autenticación', async () => {
+  const response = await request(
+    appWith([]),
+    '/api/usuarios?rol=TRABAJADOR',
+  );
+
+  assert.equal(response.status, 401);
+});
+
+test('rechaza obtener trabajadores si el autenticado no es ADMIN', async () => {
+  const cliente: UsuarioRecord = {
+    id: 2,
+    nombre: 'Cliente',
+    apellido: 'Prueba',
+    email: 'cliente-workers@example.com',
+    passwordHash: 'scrypt$hash',
+    rol: 'CLIENTE',
+    activo: true,
+  };
+
+  const clienteToken = 'cliente-workers-test-token';
+
+  const session: SesionRecord = {
+    id: 1,
+    usuarioId: 2,
+    tokenHash: hashSessionToken(clienteToken),
+    expiresAt: new Date(Date.now() + 1000 * 60 * 60),
+    createdAt: new Date(),
+  };
+
+  const app = appWith([cliente], [session]);
+
+  const response = await request(
+    app,
+    '/api/usuarios?rol=TRABAJADOR',
+    {
+      headers: {
+        cookie: `session=${clienteToken}`,
+      },
+    },
+  );
+
+  assert.equal(response.status, 403);
 });
 
 test('rechaza emails duplicados', async () => {

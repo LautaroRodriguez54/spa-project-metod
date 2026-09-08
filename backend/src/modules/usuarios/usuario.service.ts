@@ -1,6 +1,12 @@
 import { AppError } from '../../errors/app-error.js';
 import { hashPassword } from '../auth/auth.crypto.js';
-import type { ActualizarUsuarioInput, CrearUsuarioInput, UsuarioRecord, UsuarioResponse } from './usuario.types.js';
+import type {
+  ActualizarUsuarioInput,
+  CrearUsuarioInput,
+  Rol,
+  UsuarioRecord,
+  UsuarioResponse,
+} from './usuario.types.js';
 import type { UsuarioRepository } from './usuario.repository.js';
 
 export class UsuarioService {
@@ -9,6 +15,11 @@ export class UsuarioService {
   async getById(id: number): Promise<UsuarioResponse> {
     return toResponse(await this.requireUsuario(id));
   }
+
+  async getByRole(rol: Rol): Promise<UsuarioResponse[]> {
+    const usuarios = await this.repository.findByRole(rol);
+    return usuarios.map(toUsuarioResponse);
+}
 
   async create(input: CrearUsuarioInput): Promise<UsuarioResponse> {
     await this.assertEmailAvailable(input.email);
