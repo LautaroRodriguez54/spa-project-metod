@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import pg from 'pg';
 import { PostgresTurnoRepository } from '../modules/turnos/turno.repository.js';
+import { PrismaUsuarioRepository } from '../modules/usuarios/usuario.repository.js';
 import type { UsuarioResponse } from '../modules/usuarios/usuario.types.js';
 
 // Solo se habilita con una base vacía creada específicamente para esta prueba.
@@ -13,6 +14,7 @@ test('turnos PostgreSQL: capacidad concurrente y transiciones', { skip: !url }, 
   process.env['DATABASE_URL'] = url;
   const pool = new pg.Pool({ connectionString: url });
   const repo = new PostgresTurnoRepository();
+  const usuarios = new PrismaUsuarioRepository();
   const cliente: UsuarioResponse = { id: 1, nombre: 'Cliente', apellido: 'Prueba', email: 'cliente@example.test', rol: 'CLIENTE', activo: true };
   const admin: UsuarioResponse = { ...cliente, id: 2, rol: 'ADMIN' };
   const trabajador: UsuarioResponse = { ...cliente, id: 3, rol: 'TRABAJADOR' };
@@ -32,15 +34,28 @@ test('turnos PostgreSQL: capacidad concurrente y transiciones', { skip: !url }, 
     assert.equal(reservas.filter((x) => x.status === 'fulfilled').length, 1);
     const creado = reservas.find((x) => x.status === 'fulfilled');
     assert.ok(creado && creado.status === 'fulfilled');
+    await assert.rejects(usuarios.update(3, { activo: false }), /reservas pendientes sin cobertura/);
+    await assert.rejects(usuarios.update(3, { rol: 'CLIENTE' }), /reservas pendientes sin cobertura/);
+    await pool.query("INSERT INTO public.usuario VALUES (4,'TRABAJADOR',true)");
+    await repo.habilitar(4, 1);
+    await usuarios.update(4, { rol: 'CLIENTE' });
+    assert.equal((await pool.query<{ rol: string }>('SELECT rol FROM public.usuario WHERE id=4')).rows[0]?.rol, 'CLIENTE');
     const asignado = await repo.actuar(admin, creado.value.id, 'asignar', 3);
     assert.equal(asignado.estado, 'ASIGNADO');
+    await assert.rejects(usuarios.update(3, { activo: false }), /turnos activos asignados/);
     await assert.rejects(repo.actuar(cliente, asignado.id, 'confirmar'));
     assert.equal((await repo.actuar(trabajador, asignado.id, 'rechazar')).estado, 'PENDIENTE_ASIGNACION');
     await repo.actuar(admin, asignado.id, 'asignar', 3);
     assert.equal((await repo.actuar(trabajador, asignado.id, 'confirmar')).estado, 'CONFIRMADO');
     assert.equal((await repo.actuar(cliente, asignado.id, 'cancelar')).estado, 'CANCELADO');
+    await usuarios.update(3, { activo: false });
+    assert.equal((await pool.query<{ activo: boolean }>('SELECT activo FROM public.usuario WHERE id=3')).rows[0]?.activo, false);
+    await usuarios.update(3, { activo: true });
+    const carrera = await Promise.allSettled([repo.crear(cliente, 1, fecha), usuarios.update(3, { activo: false })]);
+    assert.equal(carrera.filter((resultado) => resultado.status === 'fulfilled').length, 1);
   } finally {
     await repo.close();
+    await usuarios.close();
     await pool.end();
   }
 });

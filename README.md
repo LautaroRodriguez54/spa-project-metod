@@ -41,7 +41,7 @@ Todas estas rutas requieren la cookie de sesión. `GET /api/turnos` lista los tu
 
 La jornada es de lunes a sábado de 9 a 17, hora de Buenos Aires. Se comprueba la capacidad de las reservas pendientes y asignadas según la duración y las habilitaciones. Las mutaciones de turnos usan un bloqueo de PostgreSQL compartido para evitar reservas o asignaciones simultáneas que excedan capacidad.
 
-Limitación pendiente: los endpoints existentes de modificación y baja de usuarios todavía no comprueban si un trabajador tiene reservas futuras ni participan del bloqueo de turnos. No desactives ni cambies el rol de trabajadores con turnos pendientes hasta incorporar esa comprobación. Tampoco existe aún una consulta de horarios disponibles ni una interfaz de reservas.
+Al desactivar un trabajador o cambiar su rol, el backend impide el cambio si tiene turnos activos asignados o si quedaría capacidad insuficiente para cubrir las reservas pendientes. Esta comprobación comparte el bloqueo de las operaciones de turnos. Todavía no existe una consulta de horarios disponibles ni una interfaz de reservas.
 
 ## Comprobaciones
 
