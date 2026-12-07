@@ -1,0 +1,20 @@
+{
+  "admin": {
+    "nombre": "Ada",
+    "apellido": "Administradora",
+    "email": "admin.fixture@example.test",
+    "rol": "ADMIN"
+  },
+  "trabajador": {
+    "nombre": "Tomás",
+    "apellido": "Terapeuta",
+    "email": "trabajador.fixture@example.test",
+    "rol": "TRABAJADOR"
+  },
+  "cliente": {
+    "nombre": "Clara",
+    "apellido": "Cliente",
+    "email": "cliente.fixture@example.test",
+    "rol": "CLIENTE"
+  }
+}

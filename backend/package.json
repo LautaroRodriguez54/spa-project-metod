@@ -7,7 +7,8 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "tsc && node --test dist/tests/servicios.test.js dist/tests/usuarios.test.js dist/tests/auth.test.js",
+    "test": "tsc && node --test dist/tests/servicios.test.js dist/tests/usuarios.test.js dist/tests/auth.test.js dist/tests/turnos-reglas.test.js dist/tests/turnos-rutas.test.js",
+    "test:postgres": "tsc && node --test dist/tests/turnos-postgres.test.js",
     "contract:emit": "prisma contract emit"
   },
   "keywords": [],
@@ -17,12 +18,14 @@
   "dependencies": {
     "@prisma/orm-postgres": "^8.0.0-rc.8",
     "dotenv": "^17.4.2",
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@prisma/cli-engine": "^0.2.3",
     "@types/express": "^5.0.6",
     "@types/node": "^26.4.1",
+    "@types/pg": "^8.23.1",
     "prisma": "^8.0.0-rc.10",
     "tsx": "^4.23.13",
     "typescript": "^7.0.2"

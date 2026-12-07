@@ -1,0 +1,60 @@
+.select-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.select-field label {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--space-md);
+
+  color: var(--color-text);
+  background: var(--color-surface);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  font-size: var(--font-size-md);
+
+  outline: none;
+
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.select:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+}
+
+.select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(79, 143, 131, 0.15);
+}
+
+.select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+  background: var(--color-background);
+}
+
+.select-error {
+  border-color: var(--color-error);
+}
+
+.select-error:focus {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px rgba(198, 91, 91, 0.15);
+}
+
+.select-error-message {
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}

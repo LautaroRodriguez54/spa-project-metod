@@ -1,1 +1,65 @@
-"# spa-project-metod" 
+# Sentirse Bien
+
+Proyecto de gestión de un spa. El backend ofrece servicios, usuarios, autenticación y una API de turnos; el frontend de `main` es actualmente la plantilla inicial de React y Vite.
+
+## Requisitos
+
+- Node.js y npm. El entorno comprobado utiliza Node 24 y npm 11; el paquete raíz incluye también una dependencia local de Node. Verifica la versión efectiva con `node --version`.
+- PostgreSQL 15 o superior para ejecutar el backend con datos persistentes.
+
+## Instalación y ejecución
+
+Desde la raíz, instala las dependencias de cada parte:
+
+```bash
+npm install
+npm --prefix backend install
+npm --prefix frontend install
+```
+
+Configura `backend/.env` con una variable `DATABASE_URL` que apunte a una base PostgreSQL destinada al desarrollo. El archivo contiene credenciales y no debe compartirse ni subirse a Git. Las migraciones y el contrato están en `backend/migrations/` y `backend/src/prisma/`; antes de aplicarlas, comprueba qué base está configurada y su estado. No ejecutes comandos de inicialización sobre una base con datos que quieras conservar.
+
+En terminales separadas:
+
+```bash
+npm --prefix backend run dev
+npm --prefix frontend run dev
+```
+
+La API escucha en `http://localhost:3000`; Vite indica su dirección al arrancar. La interfaz de `main` aún no está conectada a la API.
+
+## API de turnos
+
+Todas estas rutas requieren la cookie de sesión. `GET /api/turnos` lista los turnos propios del cliente o trabajador, o todos para el administrador.
+
+- `PUT /api/turnos/trabajadores/:trabajadorId/servicios/:servicioId`: el administrador habilita un trabajador activo para un servicio activo.
+- `POST /api/turnos`: el cliente reserva con `{ "servicioId": 1, "fechaHoraInicio": "2027-01-11T12:00:00Z" }`. Se exige fecha ISO con zona y segundos.
+- `POST /api/turnos/:id/asignar`: administrador, con `{ "trabajadorId": 3 }`.
+- `POST /api/turnos/:id/confirmar` y `/rechazar`: trabajador asignado; el rechazo devuelve el turno a pendiente.
+- `POST /api/turnos/:id/cancelar`: cliente propietario con 24 horas de anticipación, o administrador con `{ "motivo": "..." }`.
+- `POST /api/turnos/:id/completar`: trabajador asignado o administrador, tras finalizar un turno confirmado.
+
+La jornada es de lunes a sábado de 9 a 17, hora de Buenos Aires. Se comprueba la capacidad de las reservas pendientes y asignadas según la duración y las habilitaciones. Las mutaciones de turnos usan un bloqueo de PostgreSQL compartido para evitar reservas o asignaciones simultáneas que excedan capacidad.
+
+Limitación pendiente: los endpoints existentes de modificación y baja de usuarios todavía no comprueban si un trabajador tiene reservas futuras ni participan del bloqueo de turnos. No desactives ni cambies el rol de trabajadores con turnos pendientes hasta incorporar esa comprobación. Tampoco existe aún una consulta de horarios disponibles ni una interfaz de reservas.
+
+## Comprobaciones
+
+Desde la raíz:
+
+```bash
+npm test
+npm run test:unit
+npm run test:integration
+npm --prefix backend run build
+npm --prefix frontend run build
+npm --prefix frontend run lint
+```
+
+Las pruebas de integración usan repositorios en memoria y puertos locales efímeros, sin modificar PostgreSQL. Consulta [testing/README.md](testing/README.md) para detalles. Playwright todavía no está instalado y `npm run test:e2e` informa que está pendiente.
+
+## Componentes visuales y Prisma Studio
+
+Se recuperaron de `feature/frontend-components` botones, tarjetas, campos, selector, modal y tokens visuales en `frontend/src/components/ui/` y `frontend/src/styles/`. El laboratorio de la rama permanece disponible allí; los componentes todavía no forman una interfaz de reservas. Antes de utilizar el modal en flujos reales, hay que completar la gestión y restitución del foco.
+
+La CLI de Prisma Next instalada no muestra un comando `studio`; `npx prisma studio --help` muestra la ayuda general. No se ha confirmado una versión compatible de Studio para este contrato. Como alternativa, se puede usar un cliente PostgreSQL como pgAdmin o DBeaver con una conexión de solo lectura; comprueba el destino y los permisos antes de conectarte. No se ha verificado la conexión desde este proyecto.
