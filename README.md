@@ -28,6 +28,31 @@ npm --prefix frontend run dev
 
 La API escucha en `http://localhost:3000`; Vite indica su dirección al arrancar. La interfaz de `main` aún no está conectada a la API.
 
+### Base local persistente
+
+La base `sentirse_bien_dev` es la predeterminada en el `backend/.env` local y
+tiene las migraciones aplicadas. Para iniciar la API con recarga automática,
+ejecutá desde la raíz:
+
+```bash
+npm --prefix backend run dev
+```
+
+La copia de seguridad local `.env.previous-*` conserva la configuración anterior
+y está excluida de Git. La base nueva contiene los servicios de ejemplo de la
+maqueta; los datos que se agreguen posteriormente permanecen en PostgreSQL.
+
+Para crear el primer administrador en esta base desde PowerShell, ejecutá:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\testing\crear-administrador-local.ps1
+```
+
+El comando solicita nombre, apellido, correo y una contraseña de al menos 12
+caracteres (sin mostrarla); solo crea la cuenta si aún no existe un administrador.
+La contraseña se guarda como hash, no en texto plano. El entorno desechable con
+datos ficticios se describe en `testing/README.md`.
+
 ## API de turnos
 
 Todas estas rutas requieren la cookie de sesión. `GET /api/turnos` lista los turnos propios del cliente o trabajador, o todos para el administrador.

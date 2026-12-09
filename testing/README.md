@@ -1,5 +1,34 @@
 # Testing de Sentirse Bien
 
+## Entorno aislado con PostgreSQL (Windows)
+
+Con Node, las dependencias instaladas y PostgreSQL 15 o posterior instalado,
+ejecutá desde PowerShell en la raíz del repositorio:
+
+```powershell
+& .\testing\entorno-aislado.ps1 -Mantener
+```
+
+Se crea una instancia PostgreSQL nueva en un directorio temporal y se usa
+exclusivamente `127.0.0.1:55443/spa_aislado`. El script aplica las migraciones,
+verifica el contrato y prueba la API con datos ficticios. Luego inicia la API en
+`127.0.0.1:3000` y el frontend en `127.0.0.1:5173`, siempre que esos puertos
+estén libres. Presioná Enter en esa terminal para detener los tres servicios.
+Sin `-Mantener` ejecuta la verificación y termina. El frontend todavía usa datos
+simulados y no se comunica con la API.
+
+Las cuentas de prueba son `admin@example.test`, `trabajador@example.test` y
+`cliente@example.test`, con contraseña `SoloPrueba123!`. Solo existen en esta
+instancia temporal. El script muestra el directorio creado; tras detenerse,
+se conservan allí los archivos temporales para inspección. Se puede indicar otra
+carpeta para PostgreSQL mediante `-PostgresBin` y otra carpeta temporal mediante
+`-TemporaryRoot`.
+
+**Migraciones:** se agregó una transición explícita entre `363bf...` y `362d...`.
+La diferencia corresponde al codec de dos fechas de sesión, sin cambios físicos
+en PostgreSQL. La cadena completa se probó desde una base vacía y se verificó con
+`prisma db verify`. No apunta a la base persistente.
+
 Esta carpeta reúne la documentación, fixtures y pruebas transversales del proyecto.
 No usa la base de datos configurada en `backend/.env`: las pruebas de integración
 actuales inyectan repositorios en memoria.
