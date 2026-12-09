@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { AccessView, AdminCatalog, MyBookings, WorkerAgenda } from './DemoViews'
 import './App.css'
 
 type Service = { id: number; name: string; detail: string; duration: number; price: number; symbol: string }
@@ -26,7 +27,7 @@ function localDate(offset: number) {
 const isoDate = (date: Date) => date.toISOString().slice(0, 10)
 
 function App() {
-  const [view, setView] = useState<'home' | 'reserva' | 'admin'>('home')
+  const [view, setView] = useState<'home' | 'reserva' | 'admin' | 'acceso' | 'mis-turnos' | 'agenda'>('home')
   const [selected, setSelected] = useState(services[0]!)
   const [dayOffset, setDayOffset] = useState(7)
   const [date, setDate] = useState('')
@@ -63,9 +64,11 @@ function App() {
         <nav className="nav" aria-label="Navegación principal">
           <button className={view === 'home' ? 'nav-active' : ''} onClick={() => setView('home')}>Inicio</button>
           <button className={view === 'reserva' ? 'nav-active' : ''} onClick={() => setView('reserva')}>Reservar turno</button>
+          <button className={view === 'mis-turnos' ? 'nav-active' : ''} onClick={() => setView('mis-turnos')}>Mis turnos</button>
+          <button className={view === 'agenda' ? 'nav-active' : ''} onClick={() => setView('agenda')}>Mi agenda</button>
           <button className={view === 'admin' ? 'nav-active' : ''} onClick={() => setView('admin')}>Administración</button>
         </nav>
-        <div className="header-right"><span className="header-hours">☼ &nbsp; Lun a sáb · 9 a 17 h</span><span className="avatar">SB</span></div>
+        <div className="header-right"><button className="account-button" onClick={() => setView('acceso')}>Mi cuenta ↗</button></div>
       </header>
 
       {view === 'home' ? (
@@ -116,13 +119,13 @@ function App() {
           </section>
           <section className="bottom-note"><span>✳</span><div><h2>Hacé espacio para vos.</h2><p>Pequeñas pausas, grandes momentos de bienestar.</p></div><a href="#reserva">Reservar mi momento ↗</a></section>
         </main>
-      ) : (
+      ) : view === 'acceso' ? <AccessView navigate={setView} /> : view === 'mis-turnos' ? <MyBookings navigate={setView} /> : view === 'agenda' ? <WorkerAgenda /> : (
         <main className="admin-page" id="inicio">
           <div className="admin-heading"><div><span className="eyebrow">ESPACIO DE GESTIÓN</span><h1>Hola, equipo <em>Sentirse Bien.</em></h1><p>Un vistazo a los turnos y al bienestar que estamos creando.</p></div><button className="outline-button" onClick={() => setView('reserva')}>↗ &nbsp; Ver página de reservas</button></div>
           <div className="admin-cards"><div><span>✳</span><small>TURNOS DE MUESTRA</small><strong>{bookings.length.toString().padStart(2, '0')}</strong><p>Solicitudes registradas en esta sesión</p></div><div><span>◷</span><small>PENDIENTES DE ASIGNACIÓN</small><strong>{pending.toString().padStart(2, '0')}</strong><p>Esperan un profesional</p></div><div><span>♡</span><small>PROFESIONALES</small><strong>03</strong><p>Equipo de demostración</p></div></div>
           <section className="management"><div className="management-heading"><div><span className="eyebrow">ORGANIZÁ TU DÍA</span><h2>Gestión de turnos</h2><p>Revisá las solicitudes y asigná un profesional.</p></div><div className="filters" aria-label="Filtrar turnos">{(['Todos', 'Pendiente', 'Asignado'] as const).map((item) => <button key={item} className={filter === item ? 'active-filter' : ''} onClick={() => setFilter(item)}>{item === 'Pendiente' ? 'Pendientes' : item === 'Asignado' ? 'Asignados' : item}</button>)}</div></div>
             <div className="table-wrap"><table><thead><tr><th>CLIENTE</th><th>EXPERIENCIA</th><th>FECHA Y HORA</th><th>ESTADO</th><th>PROFESIONAL</th></tr></thead><tbody>{visibleBookings.map((booking) => <tr key={booking.id}><td><div className="client"><span>{booking.name.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase()}</span><strong>{booking.name}</strong></div></td><td>{booking.service}</td><td><span className="capitalize">{displayDate(booking.date)}</span><small className="table-time">{booking.time} h</small></td><td><span className={'badge ' + (booking.status === 'Pendiente' ? 'badge-pending' : 'badge-assigned')}>● &nbsp; {booking.status}</span></td><td>{booking.status === 'Pendiente' ? <div className="assign"><select aria-label={'Profesional para ' + booking.name} value={assignments[booking.id] || ''} onChange={(event) => setAssignments({ ...assignments, [booking.id]: event.target.value })}><option value="">Seleccionar</option>{staff.map((person) => <option key={person}>{person}</option>)}</select><button disabled={!assignments[booking.id]} onClick={() => setBookings((old) => old.map((item) => item.id === booking.id ? { ...item, status: 'Asignado', worker: assignments[booking.id]! } : item))}>Asignar</button></div> : <span>{booking.worker}</span>}</td></tr>)}</tbody></table>{visibleBookings.length === 0 && <p className="empty">No hay turnos en esta categoría.</p>}</div>
-          </section><div className="admin-disclaimer">✦ &nbsp; Esta es una vista de prueba. Las acciones solo modifican los datos de esta sesión.</div>
+          </section><AdminCatalog /><div className="admin-disclaimer">✦ &nbsp; Esta es una vista de prueba. Las acciones solo modifican los datos de esta sesión.</div>
         </main>
       )}
       <footer className="site-footer"><div className="footer-main"><div><span className="footer-brand">✳ &nbsp; sentirse bien</span><p>Un espacio para volver a vos.<br />Una pausa para sentirte bien.</p></div><div className="footer-links"><strong>EXPLORÁ</strong><button onClick={() => { setView('home'); window.scrollTo(0, 0) }}>Inicio</button><button onClick={() => { setView('reserva'); window.scrollTo(0, 0) }}>Reservar turno</button><button onClick={() => { setView('admin'); window.scrollTo(0, 0) }}>Administración</button></div><div className="footer-hours"><strong>NUESTROS HORARIOS</strong><span>Lunes a sábado</span><span>9:00 a 17:00 h</span></div></div><div className="footer-bottom"><span>© Sentirse Bien · Demo</span><span>Hecho con calma y dedicación &nbsp; ✳</span></div></footer>
