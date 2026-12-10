@@ -41,7 +41,10 @@ export function createTurnosRouter(repository: TurnoRepository, auth: AuthServic
     res.json(await repository.actuar(req.usuario!, id(req.params['id']), 'asignar', id(datos.trabajadorId)));
   });
   for (const accion of ['confirmar', 'rechazar', 'cancelar', 'completar'] as const) {
-    router.post(`/:id/${accion}`, async (req, res) => {
+    const roles = accion === 'cancelar' ? requireRole('CLIENTE', 'ADMIN')
+      : accion === 'completar' ? requireRole('TRABAJADOR', 'ADMIN')
+      : requireRole('TRABAJADOR');
+    router.post(`/:id/${accion}`, roles, async (req, res) => {
       const datos = body(req.body, accion === 'cancelar' ? ['motivo'] : []);
       if (datos.motivo !== undefined && (typeof datos.motivo !== 'string' || datos.motivo.length > 500)) throw new AppError('Motivo inválido.', 400);
       res.json(await repository.actuar(req.usuario!, id(req.params['id']), accion, undefined, datos.motivo as string | undefined));

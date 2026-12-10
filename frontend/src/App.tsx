@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AccessView } from './DemoViews'
 import { GestionViews } from './GestionViews'
 import { authApi, ApiError, type Usuario } from './services/auth'
 import { reservasApi, type Horario } from './services/reservas'
+import { ErrorPage } from './ErrorPage'
+import { errorFromPath, errorPageFor, type ErrorCode } from './services/error-routing'
 import './App.css'
 
 type Service = { id: number; name: string; detail: string; duration: number; price: number; symbol: string }
@@ -20,6 +22,25 @@ const isoDate = (date: Date) => date.toISOString().slice(0, 10)
 function App() {
   const [view, setView] = useState<'home' | 'reserva' | 'admin' | 'acceso' | 'mis-turnos' | 'agenda'>('home')
   const [usuario, setUsuario] = useState<Usuario | null>(null)
+  const [errorPage, setErrorPage] = useState<ErrorCode | null>(() => errorFromPath(window.location.pathname))
+  const showApiError = useCallback((error: unknown): boolean => {
+    const code = errorPageFor(error)
+    if (!code) return false
+    if (code === 401) setUsuario(null)
+    if (window.location.pathname !== `/error/${code}`) window.history.pushState(null, '', `/error/${code}`)
+    setErrorPage(code)
+    window.scrollTo(0, 0)
+    return true
+  }, [])
+  useEffect(() => {
+    const onPopState = () => setErrorPage(errorFromPath(window.location.pathname))
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+  function leaveError(next: 'home' | 'acceso') {
+    window.history.pushState(null, '', '/')
+    setErrorPage(null); setView(next); window.scrollTo(0, 0)
+  }
   const [sessionLoading, setSessionLoading] = useState(true)
   const [sessionError, setSessionError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
@@ -51,9 +72,9 @@ function App() {
 
   useEffect(() => {
     let active = true
-    authApi.sesion().then((result) => { if (active) setUsuario(result) }).catch(() => { if (active) setSessionError('No se pudo comprobar la sesión. Revisá la conexión con el servidor.') }).finally(() => { if (active) setSessionLoading(false) })
+    authApi.sesion().then((result) => { if (active) setUsuario(result) }).catch((error: unknown) => { if (active && !showApiError(error)) setSessionError('No se pudo comprobar la sesión. Revisá la conexión con el servidor.') }).finally(() => { if (active) setSessionLoading(false) })
     return () => { active = false }
-  }, [])
+  }, [showApiError])
 
   useEffect(() => {
     let active = true
@@ -62,21 +83,21 @@ function App() {
       const symbols = ['✳', '✧', '❋']
       const mapped = results.map((s, i) => ({ id: s.id, name: s.nombre, detail: s.descripcion ?? '', duration: s.duracion, price: Number(s.precio), symbol: symbols[i % symbols.length]! }))
       setServices(mapped); setSelected((previous) => mapped.find((s) => s.id === previous?.id) ?? mapped[0] ?? null); setServicesError('')
-    }).catch((error: unknown) => { if (active) setServicesError(error instanceof Error ? error.message : 'No se pudieron cargar los servicios.') }).finally(() => { if (active) setServicesLoading(false) })
+    }).catch((error: unknown) => { if (active && !showApiError(error)) setServicesError(error instanceof Error ? error.message : 'No se pudieron cargar los servicios.') }).finally(() => { if (active) setServicesLoading(false) })
     return () => { active = false }
-  }, [servicesVersion])
+  }, [servicesVersion, showApiError])
 
   useEffect(() => {
     if (!selected || !date) return
     let active = true
-    reservasApi.disponibilidad(selected.id, date).then((result) => { if (active) { setHorarios(result); setHorariosError('') } }).catch((error: unknown) => { if (active) setHorariosError(error instanceof Error ? error.message : 'No se pudieron cargar los horarios.') }).finally(() => { if (active) setHorariosLoading(false) })
+    reservasApi.disponibilidad(selected.id, date).then((result) => { if (active) { setHorarios(result); setHorariosError('') } }).catch((error: unknown) => { if (active && !showApiError(error)) setHorariosError(error instanceof Error ? error.message : 'No se pudieron cargar los horarios.') }).finally(() => { if (active) setHorariosLoading(false) })
     return () => { active = false }
-  }, [selected, date, availabilityVersion])
+  }, [selected, date, availabilityVersion, showApiError])
 
   async function logout() {
     setLoggingOut(true); setSessionError('')
     try { await authApi.logout(); setUsuario(null); setView('home') }
-    catch { setSessionError('No se pudo cerrar la sesión. Revisá la conexión e intentá nuevamente.') }
+    catch (error) { if (!showApiError(error)) setSessionError('No se pudo cerrar la sesión. Revisá la conexión e intentá nuevamente.') }
     finally { setLoggingOut(false) }
   }
 
@@ -85,11 +106,12 @@ function App() {
     setReserving(true); setReservationError('')
     try { await reservasApi.reservar(selected.id, time.inicio); setSuccess(true) }
     catch (error) {
-      if (error instanceof ApiError && error.status === 401) { setUsuario(null); setReservationError('Tu sesión terminó. Iniciá sesión para continuar.') }
-      else setReservationError(error instanceof Error ? error.message : 'No se pudo crear la reserva.')
+      if (!showApiError(error)) setReservationError(error instanceof Error ? error.message : 'No se pudo crear la reserva.')
       if (error instanceof ApiError && error.status === 409) { setTime(null); setHorariosLoading(true); setAvailabilityVersion((value) => value + 1) }
     } finally { setReserving(false) }
   }
+
+  if (errorPage) return <ErrorPage code={errorPage} onHome={() => leaveError('home')} onLogin={() => leaveError('acceso')} onRetry={() => window.location.assign('/')} />
 
   return (
     <div className="app-shell">
@@ -157,7 +179,7 @@ function App() {
           </section>
           <section className="bottom-note"><span>✳</span><div><h2>Hacé espacio para vos.</h2><p>Pequeñas pausas, grandes momentos de bienestar.</p></div><a href="#reserva">Reservar mi momento ↗</a></section>
         </main>
-      ) : view === 'acceso' ? <AccessView navigate={setView} onLogin={(next) => { setUsuario(next); setSessionError(''); setView(returnAfterLogin); setReturnAfterLogin('home') }} /> : usuario && ((view === 'mis-turnos' && usuario.rol === 'CLIENTE') || (view === 'agenda' && usuario.rol === 'TRABAJADOR') || (view === 'admin' && usuario.rol === 'ADMIN')) ? <GestionViews key={usuario.id} usuario={usuario} navigate={setView} onCatalogChange={() => { setServicesLoading(true); setServicesVersion((v) => v + 1) }} /> : <main className="role-page"><p>Iniciá sesión para acceder a esta sección.</p><button onClick={() => setView('acceso')}>Iniciar sesión</button></main>}
+      ) : view === 'acceso' ? <AccessView navigate={setView} onError={showApiError} onLogin={(next) => { setUsuario(next); setSessionError(''); setView(returnAfterLogin); setReturnAfterLogin('home') }} /> : usuario && ((view === 'mis-turnos' && usuario.rol === 'CLIENTE') || (view === 'agenda' && usuario.rol === 'TRABAJADOR') || (view === 'admin' && usuario.rol === 'ADMIN')) ? <GestionViews key={usuario.id} usuario={usuario} onError={showApiError} navigate={setView} onCatalogChange={() => { setServicesLoading(true); setServicesVersion((v) => v + 1) }} /> : <main className="role-page"><p>Iniciá sesión para acceder a esta sección.</p><button onClick={() => setView('acceso')}>Iniciar sesión</button></main>}
       <footer className="site-footer"><div className="footer-main"><div><span className="footer-brand">✳ &nbsp; sentirse bien</span><p>Un espacio para volver a vos.<br />Una pausa para sentirte bien.</p></div><div className="footer-links"><strong>EXPLORÁ</strong><button onClick={() => { setView('home'); window.scrollTo(0, 0) }}>Inicio</button><button onClick={() => { setView('reserva'); window.scrollTo(0, 0) }}>Reservar turno</button>{usuario?.rol === 'ADMIN' && <button onClick={() => { setView('admin'); window.scrollTo(0, 0) }}>Administración</button>}</div><div className="footer-hours"><strong>NUESTROS HORARIOS</strong><span>Lunes a sábado</span><span>9:00 a 17:00 h</span></div></div><div className="footer-bottom"><span>© Sentirse Bien · Demo</span><span>Hecho con calma y dedicación &nbsp; ✳</span></div></footer>
     </div>
   )

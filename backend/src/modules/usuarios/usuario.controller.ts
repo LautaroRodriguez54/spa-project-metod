@@ -14,7 +14,13 @@ interface UsuarioController {
 
 export function createUsuarioController(service: UsuarioService): UsuarioController {
   return {
-    getById: async (req, res) => res.status(200).json(await service.getById(parseId(req.params['id']))),
+    getById: async (req, res) => {
+      const id = parseId(req.params['id']);
+      if (req.usuario?.rol !== 'ADMIN' && req.usuario?.id !== id) {
+        throw new AppError('No tienes permisos suficientes.', 403);
+      }
+      res.status(200).json(await service.getById(id));
+    },
     create: async (req, res) => {
       const input = parseCreateUsuario(req.body);
       if (input.rol !== 'CLIENTE' && req.usuario?.rol !== 'ADMIN') {

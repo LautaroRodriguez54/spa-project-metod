@@ -95,8 +95,12 @@ const existing: UsuarioRecord = {
   activo: true,
 };
 
-test('obtiene un usuario sin exponer passwordHash', async () => {
-  const response = await request(appWith([existing]), '/api/usuarios/1');
+function sesionPara(usuarioId: number, token: string, vencida = false): SesionRecord {
+  return { id: usuarioId, usuarioId, tokenHash: hashSessionToken(token), createdAt: new Date(), expiresAt: new Date(Date.now() + (vencida ? -1000 : 3600000)) };
+}
+
+test('obtiene su propio usuario sin exponer passwordHash', async () => {
+  const response = await request(appWith([existing], [sesionPara(1, 'cliente')]), '/api/usuarios/1', { headers: { cookie: 'session=cliente' } });
 
   assert.equal(response.status, 200);
 
@@ -104,6 +108,27 @@ test('obtiene un usuario sin exponer passwordHash', async () => {
 
   assert.equal(body['email'], 'ana@example.com');
   assert.equal('passwordHash' in body, false);
+});
+
+test('consulta por ID exige sesión y deniega perfiles ajenos para cliente y trabajador', async () => {
+  const trabajador: UsuarioRecord = { ...existing, id: 2, email: 'trabajador@example.test', rol: 'TRABAJADOR' };
+  const app = appWith([existing, trabajador], [sesionPara(1, 'cliente'), sesionPara(2, 'trabajador')]);
+  assert.equal((await request(app, '/api/usuarios/1')).status, 401);
+  assert.equal((await request(app, '/api/usuarios/1', { headers: { cookie: 'session=invalida' } })).status, 401);
+  assert.equal((await request(appWith([existing], [sesionPara(1, 'vencida', true)]), '/api/usuarios/1', { headers: { cookie: 'session=vencida' } })).status, 401);
+  assert.equal((await request(app, '/api/usuarios/2', { headers: { cookie: 'session=cliente' } })).status, 403);
+  assert.equal((await request(app, '/api/usuarios/1', { headers: { cookie: 'session=trabajador' } })).status, 403);
+  assert.equal((await request(app, '/api/usuarios/2', { headers: { cookie: 'session=trabajador' } })).status, 200);
+});
+
+test('administrador consulta otros perfiles, no recibe hash y obtiene 404 para ID inexistente', async () => {
+  const admin: UsuarioRecord = { ...existing, id: 2, email: 'admin@example.test', rol: 'ADMIN' };
+  const app = appWith([existing, admin], [sesionPara(2, 'admin')]);
+  const headers = { cookie: 'session=admin' };
+  const response = await request(app, '/api/usuarios/1', { headers });
+  assert.equal(response.status, 200);
+  assert.equal('passwordHash' in (await response.json() as object), false);
+  assert.equal((await request(app, '/api/usuarios/9', { headers })).status, 404);
 });
 
 test('crea un usuario activo y no expone su hash', async () => {
@@ -432,11 +457,6 @@ test('rechaza actualizar un usuario si el autenticado no es ADMIN', async () => 
 });
 
 test('devuelve 404 para usuario inexistente y hace baja lógica', async () => {
-  assert.equal(
-    (await request(appWith([]), '/api/usuarios/9')).status,
-    404,
-  );
-
   const admin: UsuarioRecord = {
     id: 2,
     nombre: 'Admin',
@@ -468,7 +488,8 @@ test('devuelve 404 para usuario inexistente y hace baja lógica', async () => {
 
   assert.equal(response.status, 204);
 
-  const userAfterDelete = await request(app, '/api/usuarios/1');
+  assert.equal((await request(app, '/api/usuarios/9', { headers: { cookie: `session=${adminToken}` } })).status, 404);
+  const userAfterDelete = await request(app, '/api/usuarios/1', { headers: { cookie: `session=${adminToken}` } });
 
   assert.equal(userAfterDelete.status, 200);
 });

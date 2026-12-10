@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { authApi, type Usuario } from './services/auth'
+import { authApi, ApiError, type Usuario } from './services/auth'
 import './DemoViews.css'
 
 type View = 'home' | 'reserva' | 'admin' | 'acceso' | 'mis-turnos' | 'agenda'
 type Props = { navigate: (view: View) => void }
-export function AccessView({ navigate, onLogin }: Props & { onLogin: (usuario: Usuario) => void }) {
+export function AccessView({ navigate, onLogin, onError }: Props & { onLogin: (usuario: Usuario) => void; onError: (error: unknown) => boolean }) {
   const [register, setRegister] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -25,7 +25,7 @@ export function AccessView({ navigate, onLogin }: Props & { onLogin: (usuario: U
         const usuario = await authApi.login(email.trim(), password)
         setPassword(''); onLogin(usuario)
       }
-    } catch (err) { setError(err instanceof Error ? err.message : 'Ocurrió un error. Intentá nuevamente.') }
+    } catch (err) { if ((err instanceof ApiError && err.status === 401) || !onError(err)) setError(err instanceof Error ? err.message : 'Ocurrió un error. Intentá nuevamente.') }
     finally { setBusy(false) }
   }
 

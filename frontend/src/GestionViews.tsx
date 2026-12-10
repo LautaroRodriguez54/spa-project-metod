@@ -9,7 +9,7 @@ const etiquetas: Record<Turno['estado'], string> = { PENDIENTE_ASIGNACION: 'Pend
 const fecha = (valor: string) => new Intl.DateTimeFormat('es-AR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(valor))
 const vacio: DatosServicio = { nombre: '', descripcion: '', duracion: 60, precio: '' }
 
-export function GestionViews({ usuario, navigate, onCatalogChange }: { usuario: Usuario; navigate: (vista: 'reserva') => void; onCatalogChange: () => void }) {
+export function GestionViews({ usuario, navigate, onCatalogChange, onError }: { usuario: Usuario; navigate: (vista: 'reserva') => void; onCatalogChange: () => void; onError: (error: unknown) => boolean }) {
   const rol = usuario.rol as Rol
   const [turnos, setTurnos] = useState<Turno[]>([])
   const [trabajadores, setTrabajadores] = useState<Usuario[]>([])
@@ -33,16 +33,16 @@ export function GestionViews({ usuario, navigate, onCatalogChange }: { usuario: 
         const [t, w, s, h] = await Promise.all([gestionApi.turnos(), gestionApi.trabajadores(), gestionApi.servicios(), gestionApi.habilitaciones()])
         setTurnos(t); setTrabajadores(w.filter((item) => item.activo)); setServicios(s); setHabilitaciones(h)
       } else setTurnos(await gestionApi.turnos())
-    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudieron cargar los datos.') }
+    } catch (e) { if (!onError(e)) setError(e instanceof Error ? e.message : 'No se pudieron cargar los datos.') }
     finally { setLoading(false) }
-  }, [rol])
+  }, [rol, onError])
   useEffect(() => { void Promise.resolve().then(cargar) }, [cargar])
 
   async function ejecutar(operacion: () => Promise<unknown>, mensaje: string, catalogo = false) {
     if (busy) return
     setBusy(true); setError(''); setMessage('')
     try { await operacion(); setMessage(mensaje); setCancelId(null); setMotivo(''); await cargar(); if (catalogo) onCatalogChange() }
-    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo completar la operación.'); await cargarSinPerderError() }
+    catch (e) { if (!onError(e)) { setError(e instanceof Error ? e.message : 'No se pudo completar la operación.'); await cargarSinPerderError() } }
     finally { setBusy(false) }
   }
   async function cargarSinPerderError() {
@@ -70,6 +70,6 @@ export function GestionViews({ usuario, navigate, onCatalogChange }: { usuario: 
       <div className="catalog-list">{servicios.map((s) => <article className="catalog-row" key={s.id}><div><strong>{s.nombre}</strong><small>{s.duracion} min · $ {s.precio}</small></div><button className="demo-outline" onClick={() => { setEditing(s.id); setForm({ nombre: s.nombre, descripcion: s.descripcion ?? '', duracion: s.duracion, precio: s.precio }) }}>Editar</button><button className="demo-outline" disabled={busy} onClick={() => { if (window.confirm(`¿Desactivar ${s.nombre}?`)) void ejecutar(() => gestionApi.desactivarServicio(s.id), 'Servicio desactivado.', true) }}>Desactivar</button></article>)}</div>
       <h3>Habilitaciones del equipo</h3><p>Los profesionales habilitados pueden recibir turnos del servicio. La asignación comprueba su disponibilidad.</p><div className="catalog-list">{trabajadores.map((w) => <article className="catalog-row worker-catalog" key={w.id}><div><strong>{w.nombre} {w.apellido}</strong><div className="skills-list">{servicios.map((s) => { const habilitado = habilitaciones.some((h) => h.trabajadorId === w.id && h.servicioId === s.id); return <button key={s.id} className="demo-outline" disabled={busy} onClick={() => void ejecutar(() => habilitado ? gestionApi.deshabilitar(w.id, s.id) : gestionApi.habilitar(w.id, s.id), habilitado ? 'Habilitación retirada.' : 'Profesional habilitado para el servicio.')}>{s.nombre}: {habilitado ? 'quitar habilitación' : 'habilitar'}</button> })}</div></div></article>)}</div>{trabajadores.length === 0 && <p>No hay profesionales activos.</p>}
     </section>}
-    {rol === 'ADMIN' && <UsuariosAdmin onChange={() => { void cargar() }} />}
+    {rol === 'ADMIN' && <UsuariosAdmin onError={onError} onChange={() => { void cargar() }} />}
   </main>
 }

@@ -14,6 +14,7 @@ const hash = await hashPassword(password);
 try {
   const admin = await pool.query('INSERT INTO public.usuario (nombre, apellido, email, "passwordHash", rol) VALUES ($1,$2,$3,$4,$5) RETURNING id', ['Ada','Prueba','admin@example.test',hash,'ADMIN']);
   const worker = await pool.query('INSERT INTO public.usuario (nombre, apellido, email, "passwordHash", rol) VALUES ($1,$2,$3,$4,$5) RETURNING id', ['Tomas','Prueba','trabajador@example.test',hash,'TRABAJADOR']);
+  await pool.query('INSERT INTO public.usuario (nombre, apellido, email, "passwordHash", rol) VALUES ($1,$2,$3,$4,$5)', ['Otro','Trabajador','otro-trabajador@example.test',hash,'TRABAJADOR']);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const addr = server.address();
@@ -29,8 +30,11 @@ try {
   const adminSession = await request('/api/auth/login', { method: 'POST', data: { email: 'admin@example.test', password } });
   assert.ok(adminSession.cookie);
   await request('/api/usuarios', { method: 'POST', data: { nombre: 'Clara', apellido: 'Prueba', email: 'cliente@example.test', password } });
+  await request('/api/usuarios', { method: 'POST', data: { nombre: 'Otro', apellido: 'Cliente', email: 'otro-cliente@example.test', password } });
   const clientSession = await request('/api/auth/login', { method: 'POST', data: { email: 'cliente@example.test', password } });
   const workerSession = await request('/api/auth/login', { method: 'POST', data: { email: 'trabajador@example.test', password } });
+  const otroCliente = await request('/api/auth/login', { method: 'POST', data: { email: 'otro-cliente@example.test', password } });
+  const otroTrabajador = await request('/api/auth/login', { method: 'POST', data: { email: 'otro-trabajador@example.test', password } });
   assert.ok(clientSession.cookie && workerSession.cookie);
   const service = await request('/api/servicios', { method: 'POST', cookie: adminSession.cookie, data: { nombre: 'Masaje de prueba', duracion: 60, precio: '1000' } });
   await request(`/api/turnos/trabajadores/${worker.rows[0].id}/servicios/${service.data.id}`, { method: 'PUT', cookie: adminSession.cookie });
@@ -44,9 +48,13 @@ try {
   const clienteTurnos = await request('/api/turnos', { cookie: clientSession.cookie });
   assert.equal(clienteTurnos.data[0].servicioNombre, 'Masaje de prueba');
   assert.equal(clienteTurnos.data[0].clienteNombre, 'Clara Prueba');
+  assert.equal((await request('/api/turnos', { cookie: otroCliente.cookie })).data.length, 0);
+  assert.equal((await fetch(base + `/api/turnos/${turno.data.id}/cancelar`, { method: 'POST', headers: { cookie: otroCliente.cookie } })).status, 403);
   assert.equal((await request('/api/turnos', { cookie: workerSession.cookie })).data.length, 0);
   const assigned = await request(`/api/turnos/${turno.data.id}/asignar`, { method: 'POST', cookie: adminSession.cookie, data: { trabajadorId: worker.rows[0].id } });
   assert.equal(assigned.data.estado, 'ASIGNADO');
+  assert.equal((await request('/api/turnos', { cookie: otroTrabajador.cookie })).data.length, 0);
+  assert.equal((await fetch(base + `/api/turnos/${turno.data.id}/confirmar`, { method: 'POST', headers: { cookie: otroTrabajador.cookie } })).status, 403);
   const agenda = await request('/api/turnos', { cookie: workerSession.cookie });
   assert.equal(agenda.data[0].trabajadorNombre, 'Tomas Prueba');
   const confirmed = await request(`/api/turnos/${turno.data.id}/confirmar`, { method: 'POST', cookie: workerSession.cookie });

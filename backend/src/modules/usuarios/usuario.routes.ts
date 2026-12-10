@@ -22,10 +22,10 @@ export function createUsuariosRouter(
   // Gestión de usuarios por rol: requiere autenticación y rol ADMIN.
   router.get('/', requireAuth, requireAdmin, controller.getByRole);
 
-  // Consulta de usuario por ID.
-  router.get('/:id', controller.getById);
+  // Cada usuario puede consultar su perfil; ADMIN puede consultar cualquier usuario.
+  router.get('/:id', requireAuth, controller.getById);
 
-  // Registro público; el controller impide crear ADMIN sin autorización.
+  // Registro público de clientes; los demás roles requieren ADMIN.
   router.post('/', optionalAuth, controller.create);
 
   // Gestión de usuarios: requiere autenticación y rol ADMIN.
