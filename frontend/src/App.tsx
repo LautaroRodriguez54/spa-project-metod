@@ -1,20 +1,11 @@
-import { useMemo, useState } from 'react'
-import { AccessView, AdminCatalog, MyBookings, WorkerAgenda } from './DemoViews'
+import { useEffect, useState } from 'react'
+import { AccessView } from './DemoViews'
+import { GestionViews } from './GestionViews'
+import { authApi, ApiError, type Usuario } from './services/auth'
+import { reservasApi, type Horario } from './services/reservas'
 import './App.css'
 
 type Service = { id: number; name: string; detail: string; duration: number; price: number; symbol: string }
-type Booking = { id: number; name: string; service: string; date: string; time: string; status: 'Pendiente' | 'Asignado'; worker: string }
-const services: Service[] = [
-  { id: 1, name: 'Masaje relajante', detail: 'Un momento para soltar tensiones y volver a vos.', duration: 60, price: 28000, symbol: '✳' },
-  { id: 2, name: 'Limpieza facial', detail: 'Un ritual suave para renovar y cuidar tu piel.', duration: 50, price: 24000, symbol: '✧' },
-  { id: 3, name: 'Ritual de bienestar', detail: 'Una pausa completa para cuerpo y mente.', duration: 90, price: 38000, symbol: '❋' },
-]
-const staff = ['Sofía Martínez', 'Lucía Fernández', 'Valentina Ruiz']
-const initialBookings: Booking[] = [
-  { id: 1, name: 'María González', service: 'Masaje relajante', date: '2026-12-14', time: '10:00', status: 'Pendiente', worker: '' },
-  { id: 2, name: 'Camila Romero', service: 'Limpieza facial', date: '2026-12-14', time: '11:30', status: 'Asignado', worker: 'Sofía Martínez' },
-  { id: 3, name: 'Lucía Pérez', service: 'Ritual de bienestar', date: '2026-12-15', time: '14:00', status: 'Pendiente', worker: '' },
-]
 const money = (n: number) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n)
 const displayDate = (value: string) => value ? new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(value + 'T12:00:00Z')) : 'Elegí una fecha'
 function localDate(offset: number) {
@@ -28,15 +19,26 @@ const isoDate = (date: Date) => date.toISOString().slice(0, 10)
 
 function App() {
   const [view, setView] = useState<'home' | 'reserva' | 'admin' | 'acceso' | 'mis-turnos' | 'agenda'>('home')
-  const [selected, setSelected] = useState(services[0]!)
+  const [usuario, setUsuario] = useState<Usuario | null>(null)
+  const [sessionLoading, setSessionLoading] = useState(true)
+  const [sessionError, setSessionError] = useState('')
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [services, setServices] = useState<Service[]>([])
+  const [servicesLoading, setServicesLoading] = useState(true)
+  const [servicesError, setServicesError] = useState('')
+  const [servicesVersion, setServicesVersion] = useState(0)
+  const [selected, setSelected] = useState<Service | null>(null)
   const [dayOffset, setDayOffset] = useState(7)
   const [date, setDate] = useState('')
-  const [time, setTime] = useState('')
-  const [name, setName] = useState('')
-  const [bookings, setBookings] = useState(initialBookings)
+  const [time, setTime] = useState<Horario | null>(null)
+  const [horarios, setHorarios] = useState<Horario[]>([])
+  const [horariosLoading, setHorariosLoading] = useState(false)
+  const [horariosError, setHorariosError] = useState('')
+  const [availabilityVersion, setAvailabilityVersion] = useState(0)
+  const [reserving, setReserving] = useState(false)
+  const [reservationError, setReservationError] = useState('')
+  const [returnAfterLogin, setReturnAfterLogin] = useState<'home' | 'reserva'>('home')
   const [success, setSuccess] = useState(false)
-  const [filter, setFilter] = useState<'Todos' | 'Pendiente' | 'Asignado'>('Todos')
-  const [assignments, setAssignments] = useState<Record<number, string>>({})
   const today = localDate(0)
   const limit = new Date(today)
   const originalDay = limit.getUTCDate()
@@ -45,18 +47,54 @@ function App() {
   const lastDay = new Date(Date.UTC(limit.getUTCFullYear(), limit.getUTCMonth() + 1, 0)).getUTCDate()
   limit.setUTCDate(Math.min(originalDay, lastDay))
   const days = Array.from({ length: 6 }, (_, i) => localDate(dayOffset + i))
-  const visibleBookings = useMemo(() => filter === 'Todos' ? bookings : bookings.filter((booking) => booking.status === filter), [bookings, filter])
-  const pending = bookings.filter((booking) => booking.status === 'Pendiente').length
 
-  function reserve() {
-    if (!date || !time || !name.trim()) return
-    setBookings((old) => [{ id: Date.now(), name: name.trim(), service: selected.name, date, time, status: 'Pendiente', worker: '' }, ...old])
-    setSuccess(true)
+
+  useEffect(() => {
+    let active = true
+    authApi.sesion().then((result) => { if (active) setUsuario(result) }).catch(() => { if (active) setSessionError('No se pudo comprobar la sesión. Revisá la conexión con el servidor.') }).finally(() => { if (active) setSessionLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    reservasApi.servicios().then((results) => {
+      if (!active) return
+      const symbols = ['✳', '✧', '❋']
+      const mapped = results.map((s, i) => ({ id: s.id, name: s.nombre, detail: s.descripcion ?? '', duration: s.duracion, price: Number(s.precio), symbol: symbols[i % symbols.length]! }))
+      setServices(mapped); setSelected((previous) => mapped.find((s) => s.id === previous?.id) ?? mapped[0] ?? null); setServicesError('')
+    }).catch((error: unknown) => { if (active) setServicesError(error instanceof Error ? error.message : 'No se pudieron cargar los servicios.') }).finally(() => { if (active) setServicesLoading(false) })
+    return () => { active = false }
+  }, [servicesVersion])
+
+  useEffect(() => {
+    if (!selected || !date) return
+    let active = true
+    reservasApi.disponibilidad(selected.id, date).then((result) => { if (active) { setHorarios(result); setHorariosError('') } }).catch((error: unknown) => { if (active) setHorariosError(error instanceof Error ? error.message : 'No se pudieron cargar los horarios.') }).finally(() => { if (active) setHorariosLoading(false) })
+    return () => { active = false }
+  }, [selected, date, availabilityVersion])
+
+  async function logout() {
+    setLoggingOut(true); setSessionError('')
+    try { await authApi.logout(); setUsuario(null); setView('home') }
+    catch { setSessionError('No se pudo cerrar la sesión. Revisá la conexión e intentá nuevamente.') }
+    finally { setLoggingOut(false) }
+  }
+
+  async function reserve() {
+    if (!selected || !time || !usuario || usuario.rol !== 'CLIENTE' || reserving) return
+    setReserving(true); setReservationError('')
+    try { await reservasApi.reservar(selected.id, time.inicio); setSuccess(true) }
+    catch (error) {
+      if (error instanceof ApiError && error.status === 401) { setUsuario(null); setReservationError('Tu sesión terminó. Iniciá sesión para continuar.') }
+      else setReservationError(error instanceof Error ? error.message : 'No se pudo crear la reserva.')
+      if (error instanceof ApiError && error.status === 409) { setTime(null); setHorariosLoading(true); setAvailabilityVersion((value) => value + 1) }
+    } finally { setReserving(false) }
   }
 
   return (
     <div className="app-shell">
-      <div className="demo-banner">✦ &nbsp; Vista de demostración <span>·</span> Los datos son ficticios y no se guardan</div>
+      <div className="demo-banner">✦ &nbsp; Tu espacio de bienestar <span>·</span> Turnos y gestión conectados</div>
+      {sessionError && <div className="session-error" role="alert">{sessionError}</div>}
       <header className="header">
         <a className="brand" href="#inicio" onClick={() => setView('home')} aria-label="Sentirse Bien, inicio">
           <span className="brand-mark">✳</span><span><strong>sentirse bien</strong><small>SPA &amp; BIENESTAR</small></span>
@@ -64,11 +102,11 @@ function App() {
         <nav className="nav" aria-label="Navegación principal">
           <button className={view === 'home' ? 'nav-active' : ''} onClick={() => setView('home')}>Inicio</button>
           <button className={view === 'reserva' ? 'nav-active' : ''} onClick={() => setView('reserva')}>Reservar turno</button>
-          <button className={view === 'mis-turnos' ? 'nav-active' : ''} onClick={() => setView('mis-turnos')}>Mis turnos</button>
-          <button className={view === 'agenda' ? 'nav-active' : ''} onClick={() => setView('agenda')}>Mi agenda</button>
-          <button className={view === 'admin' ? 'nav-active' : ''} onClick={() => setView('admin')}>Administración</button>
+          {usuario?.rol === 'CLIENTE' && <button className={view === 'mis-turnos' ? 'nav-active' : ''} onClick={() => setView('mis-turnos')}>Mis turnos</button>}
+          {usuario?.rol === 'TRABAJADOR' && <button className={view === 'agenda' ? 'nav-active' : ''} onClick={() => setView('agenda')}>Mi agenda</button>}
+          {usuario?.rol === 'ADMIN' && <button className={view === 'admin' ? 'nav-active' : ''} onClick={() => setView('admin')}>Administración</button>}
         </nav>
-        <div className="header-right"><button className="account-button" onClick={() => setView('acceso')}>Mi cuenta ↗</button></div>
+        <div className="header-right">{sessionLoading ? <span>Comprobando sesión…</span> : usuario ? <><span>Hola, {usuario.nombre}</span><button className="account-button" onClick={logout} disabled={loggingOut}>{loggingOut ? 'Cerrando…' : 'Cerrar sesión'}</button></> : <button className="account-button" onClick={() => setView('acceso')}>Mi cuenta ↗</button>}</div>
       </header>
 
       {view === 'home' ? (
@@ -92,7 +130,7 @@ function App() {
             <div className="home-welcome-art" aria-hidden="true"><span>✳</span><p>un momento<br /><em>para vos.</em></p></div>
             <div className="home-welcome-copy"><span className="eyebrow">UN LUGAR PARA RECONECTAR</span><h2>Una pausa que<br /><em>se siente bien.</em></h2><p>Entre el movimiento de todos los días, creamos un espacio donde podés frenar y disfrutar del presente.</p><p>Experiencias pensadas para acompañarte, con atención cálida y el tiempo que necesitás.</p><button className="home-text-link" onClick={() => { setView('reserva'); window.scrollTo(0, 0) }}>Descubrí nuestras experiencias <span>↗</span></button></div>
           </section>
-          <section className="home-experiences"><div className="home-section-heading"><div><span className="eyebrow">ELEGÍ TU MOMENTO</span><h2>Bienestar a tu <em>manera.</em></h2></div><p>Pequeños rituales para volver a vos.</p></div><div className="home-experience-grid">{services.map((service) => <article className="home-experience-card" key={service.id}><div className="home-experience-art" aria-hidden="true">{service.symbol}</div><div className="home-experience-copy"><span className="eyebrow">EXPERIENCIA DE BIENESTAR</span><h3>{service.name}</h3><p>{service.detail}</p><button onClick={() => { setSelected(service); setView('reserva'); window.scrollTo(0, 0) }}>Conocer experiencia <span>↗</span></button></div></article>)}</div></section>
+          <section className="home-experiences"><div className="home-section-heading"><div><span className="eyebrow">ELEGÍ TU MOMENTO</span><h2>Bienestar a tu <em>manera.</em></h2></div><p>Pequeños rituales para volver a vos.</p></div>{servicesLoading ? <p role="status">Cargando experiencias…</p> : servicesError ? <div className="auth-error" role="alert">{servicesError} <button onClick={() => { setServicesLoading(true); setServicesVersion((v) => v + 1) }}>Reintentar</button></div> : services.length === 0 ? <p>Por el momento no hay experiencias disponibles.</p> : <div className="home-experience-grid">{services.map((service) => <article className="home-experience-card" key={service.id}><div className="home-experience-art" aria-hidden="true">{service.symbol}</div><div className="home-experience-copy"><span className="eyebrow">EXPERIENCIA DE BIENESTAR</span><h3>{service.name}</h3><p>{service.detail}</p><button onClick={() => { setSelected(service); setDate(''); setTime(null); setSuccess(false); setReservationError(''); setView('reserva'); window.scrollTo(0, 0) }}>Conocer experiencia <span>↗</span></button></div></article>)}</div>}</section>
           <section className="home-faq" id="preguntas"><div><span className="eyebrow">ESTAMOS PARA ACOMPAÑARTE</span><h2>Preguntas <em>frecuentes.</em></h2><p>Queremos que disfrutes tu experiencia con tranquilidad.</p></div><div className="faq-panel"><span className="faq-icon">✳</span><div><strong>Estamos preparando esta sección</strong><p>Pronto vas a encontrar acá las respuestas a tus preguntas.</p></div><span className="faq-soon">EN CONSTRUCCIÓN</span></div></section>
           <section className="home-cta"><span className="eyebrow light">TU BIENESTAR, TU TIEMPO</span><h2>Hacé espacio<br /><em>para vos.</em></h2><p>Tu próximo momento de calma te está esperando.</p><button className="home-button home-button-light" onClick={() => { setView('reserva'); window.scrollTo(0, 0) }}>Reservar una experiencia <span>↗</span></button><span className="home-cta-spark" aria-hidden="true">✳</span></section>
         </main>
@@ -105,30 +143,22 @@ function App() {
           </section>
           <section className="booking-section" id="reserva">
             <div className="section-intro"><div><span className="eyebrow">TU MOMENTO EMPIEZA ACÁ</span><h2>Reservá una pausa <em>para vos</em></h2><p>Elegí el tratamiento que necesitás y encontrá el momento ideal.</p></div><div className="info-note"><span>◷</span><div><strong>Con tiempo para planear</strong><small>Reservas de 7 días a 1 mes de anticipación.</small></div></div></div>
-            <div className="booking-layout">
+            {servicesLoading ? <p role="status">Cargando servicios…</p> : servicesError ? <div className="auth-error" role="alert">{servicesError} <button onClick={() => { setServicesLoading(true); setServicesVersion((v) => v + 1) }}>Reintentar</button></div> : !selected ? <p>No hay servicios disponibles por el momento.</p> : <div className="booking-layout">
               <div className="booking-main">
                 <div className="step-heading"><span className="step-number">01</span><div><h3>Elegí tu experiencia</h3><p>Todos nuestros tratamientos están pensados para tu bienestar.</p></div></div>
-                <div className="service-list">{services.map((service) => <button type="button" key={service.id} onClick={() => { setSelected(service); setTime(''); setSuccess(false) }} className={'service-card ' + (selected.id === service.id ? 'selected' : '')} aria-pressed={selected.id === service.id}><span className="service-icon">{service.symbol}</span><span className="service-copy"><strong>{service.name}</strong><small>{service.detail}</small><span className="service-meta">◷ {service.duration} min <i /> {money(service.price)}</span></span><span className="radio-dot" /></button>)}</div>
-                <div className="step-heading step-two"><span className="step-number">02</span><div><h3>Elegí día y horario</h3><p>Horarios de muestra, sujetos a disponibilidad real.</p></div></div>
+                <div className="service-list">{services.map((service) => <button type="button" key={service.id} onClick={() => { if (selected.id !== service.id) { setSelected(service); setTime(null); setSuccess(false); setReservationError(''); setHorariosError(''); if (date) setHorariosLoading(true) } }} className={'service-card ' + (selected.id === service.id ? 'selected' : '')} aria-pressed={selected.id === service.id}><span className="service-icon">{service.symbol}</span><span className="service-copy"><strong>{service.name}</strong><small>{service.detail}</small><span className="service-meta">◷ {service.duration} min <i /> {money(service.price)}</span></span><span className="radio-dot" /></button>)}</div>
+                <div className="step-heading step-two"><span className="step-number">02</span><div><h3>Elegí día y horario</h3><p>Consultamos la disponibilidad para la duración de tu experiencia.</p></div></div>
                 <div className="calendar-head"><strong>Próximos días</strong><div><button aria-label="Días anteriores" disabled={dayOffset <= 7} onClick={() => setDayOffset(Math.max(7, dayOffset - 6))}>←</button><button aria-label="Días siguientes" disabled={days[5]! >= limit} onClick={() => setDayOffset(dayOffset + 6)}>→</button></div></div>
-                <div className="days">{days.map((day) => { const key = isoDate(day); const disabled = day.getUTCDay() === 0 || day > limit; return <button key={key} type="button" disabled={disabled} className={date === key ? 'day chosen' : 'day'} onClick={() => { setDate(key); setTime(''); setSuccess(false) }}><span>{new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: 'UTC' }).format(day)}</span><strong>{day.getUTCDate()}</strong><small>{new Intl.DateTimeFormat('es-AR', { month: 'short', timeZone: 'UTC' }).format(day)}</small></button> })}</div>
-                <div className="time-label">Horarios disponibles <span>· &nbsp; Muestra</span></div><div className="times">{['09:00', '10:00', '11:00', '14:00', '15:00'].map((slot) => <button key={slot} type="button" disabled={!date} className={time === slot ? 'time chosen' : 'time'} onClick={() => { setTime(slot); setSuccess(false) }}>{slot}</button>)}</div>
+                <div className="days">{days.map((day) => { const key = isoDate(day); const disabled = day.getUTCDay() === 0 || day > limit; return <button key={key} type="button" disabled={disabled} className={date === key ? 'day chosen' : 'day'} onClick={() => { if (key !== date) { setDate(key); setTime(null); setHorarios([]); setHorariosError(''); setHorariosLoading(true); setReservationError(''); setSuccess(false) } }}><span>{new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: 'UTC' }).format(day)}</span><strong>{day.getUTCDate()}</strong><small>{new Intl.DateTimeFormat('es-AR', { month: 'short', timeZone: 'UTC' }).format(day)}</small></button> })}</div>
+                <div className="time-label">Horarios disponibles <span>· &nbsp; Hora de Argentina</span></div>{!date ? <p>Elegí una fecha para consultar horarios.</p> : horariosLoading ? <p role="status">Consultando disponibilidad…</p> : horariosError ? <div className="auth-error" role="alert">{horariosError} <button onClick={() => { setHorariosLoading(true); setAvailabilityVersion((v) => v + 1) }}>Reintentar</button></div> : horarios.length === 0 ? <p>No hay horarios disponibles para este día y servicio.</p> : <div className="times">{horarios.map((slot) => <button key={slot.inicio} type="button" className={time?.inicio === slot.inicio ? 'time chosen' : 'time'} onClick={() => { setTime(slot); setReservationError(''); setSuccess(false) }}>{slot.hora}</button>)}</div>}
               </div>
-              <aside className="summary"><div className="summary-top"><span className="eyebrow">TU RESERVA</span><span className="summary-spark">✳</span></div><h3>Un momento<br /><em>para vos.</em></h3><p className="summary-intro">Tu próxima pausa está cada vez más cerca.</p><div className="summary-line" /><div className="summary-item"><span>Experiencia</span><strong>{selected.name}</strong></div><div className="summary-item"><span>Duración</span><strong>{selected.duration} minutos</strong></div><div className="summary-item"><span>Fecha</span><strong className="capitalize">{displayDate(date)}</strong></div><div className="summary-item"><span>Horario</span><strong>{time || 'Elegí un horario'}</strong></div><div className="summary-line" /><div className="summary-total"><span>Valor de referencia</span><strong>{money(selected.price)}</strong></div><label className="name-label" htmlFor="name">Tu nombre</label><input id="name" value={name} onChange={(event) => { setName(event.target.value); setSuccess(false) }} placeholder="Escribí tu nombre" /><button className="primary-button" disabled={!date || !time || !name.trim() || success} onClick={reserve}>Solicitar reserva <span>↗</span></button>{success ? <p className="success" role="status">✓ Solicitud de prueba creada. Podés verla en Administración.</p> : <p className="summary-foot">✦ &nbsp; Cancelación hasta 24 h antes.<br />&nbsp;&nbsp;&nbsp;&nbsp; El equipo confirmará tu turno.</p>}</aside>
-            </div>
+              <aside className="summary"><div className="summary-top"><span className="eyebrow">TU RESERVA</span><span className="summary-spark">✳</span></div><h3>Un momento<br /><em>para vos.</em></h3><p className="summary-intro">Tu próxima pausa está cada vez más cerca.</p><div className="summary-line" /><div className="summary-item"><span>Experiencia</span><strong>{selected.name}</strong></div><div className="summary-item"><span>Duración</span><strong>{selected.duration} minutos</strong></div><div className="summary-item"><span>Fecha</span><strong className="capitalize">{displayDate(date)}</strong></div><div className="summary-item"><span>Horario</span><strong>{time?.hora || 'Elegí un horario'}</strong></div><div className="summary-line" /><div className="summary-total"><span>Valor de referencia</span><strong>{money(selected.price)}</strong></div>{!usuario ? <button className="primary-button" onClick={() => { setReturnAfterLogin('reserva'); setView('acceso'); window.scrollTo(0, 0) }}>Iniciar sesión para reservar <span>↗</span></button> : usuario.rol !== 'CLIENTE' ? <p className="auth-error">Para reservar necesitás una cuenta de cliente.</p> : <button className="primary-button" disabled={!date || !time || success || reserving || horariosLoading} onClick={reserve}>{reserving ? 'Enviando…' : 'Solicitar reserva'} <span>↗</span></button>}{reservationError && <p className="auth-error" role="alert">{reservationError}</p>}{success ? <p className="success" role="status">✓ Reserva creada y pendiente de asignación. Podés consultarla en Mis turnos.</p> : <p className="summary-foot">✦ &nbsp; Cancelación hasta 24 h antes.<br />&nbsp;&nbsp;&nbsp;&nbsp; El equipo confirmará tu turno.</p>}</aside>
+            </div>}
           </section>
           <section className="bottom-note"><span>✳</span><div><h2>Hacé espacio para vos.</h2><p>Pequeñas pausas, grandes momentos de bienestar.</p></div><a href="#reserva">Reservar mi momento ↗</a></section>
         </main>
-      ) : view === 'acceso' ? <AccessView navigate={setView} /> : view === 'mis-turnos' ? <MyBookings navigate={setView} /> : view === 'agenda' ? <WorkerAgenda /> : (
-        <main className="admin-page" id="inicio">
-          <div className="admin-heading"><div><span className="eyebrow">ESPACIO DE GESTIÓN</span><h1>Hola, equipo <em>Sentirse Bien.</em></h1><p>Un vistazo a los turnos y al bienestar que estamos creando.</p></div><button className="outline-button" onClick={() => setView('reserva')}>↗ &nbsp; Ver página de reservas</button></div>
-          <div className="admin-cards"><div><span>✳</span><small>TURNOS DE MUESTRA</small><strong>{bookings.length.toString().padStart(2, '0')}</strong><p>Solicitudes registradas en esta sesión</p></div><div><span>◷</span><small>PENDIENTES DE ASIGNACIÓN</small><strong>{pending.toString().padStart(2, '0')}</strong><p>Esperan un profesional</p></div><div><span>♡</span><small>PROFESIONALES</small><strong>03</strong><p>Equipo de demostración</p></div></div>
-          <section className="management"><div className="management-heading"><div><span className="eyebrow">ORGANIZÁ TU DÍA</span><h2>Gestión de turnos</h2><p>Revisá las solicitudes y asigná un profesional.</p></div><div className="filters" aria-label="Filtrar turnos">{(['Todos', 'Pendiente', 'Asignado'] as const).map((item) => <button key={item} className={filter === item ? 'active-filter' : ''} onClick={() => setFilter(item)}>{item === 'Pendiente' ? 'Pendientes' : item === 'Asignado' ? 'Asignados' : item}</button>)}</div></div>
-            <div className="table-wrap"><table><thead><tr><th>CLIENTE</th><th>EXPERIENCIA</th><th>FECHA Y HORA</th><th>ESTADO</th><th>PROFESIONAL</th></tr></thead><tbody>{visibleBookings.map((booking) => <tr key={booking.id}><td><div className="client"><span>{booking.name.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase()}</span><strong>{booking.name}</strong></div></td><td>{booking.service}</td><td><span className="capitalize">{displayDate(booking.date)}</span><small className="table-time">{booking.time} h</small></td><td><span className={'badge ' + (booking.status === 'Pendiente' ? 'badge-pending' : 'badge-assigned')}>● &nbsp; {booking.status}</span></td><td>{booking.status === 'Pendiente' ? <div className="assign"><select aria-label={'Profesional para ' + booking.name} value={assignments[booking.id] || ''} onChange={(event) => setAssignments({ ...assignments, [booking.id]: event.target.value })}><option value="">Seleccionar</option>{staff.map((person) => <option key={person}>{person}</option>)}</select><button disabled={!assignments[booking.id]} onClick={() => setBookings((old) => old.map((item) => item.id === booking.id ? { ...item, status: 'Asignado', worker: assignments[booking.id]! } : item))}>Asignar</button></div> : <span>{booking.worker}</span>}</td></tr>)}</tbody></table>{visibleBookings.length === 0 && <p className="empty">No hay turnos en esta categoría.</p>}</div>
-          </section><AdminCatalog /><div className="admin-disclaimer">✦ &nbsp; Esta es una vista de prueba. Las acciones solo modifican los datos de esta sesión.</div>
-        </main>
-      )}
-      <footer className="site-footer"><div className="footer-main"><div><span className="footer-brand">✳ &nbsp; sentirse bien</span><p>Un espacio para volver a vos.<br />Una pausa para sentirte bien.</p></div><div className="footer-links"><strong>EXPLORÁ</strong><button onClick={() => { setView('home'); window.scrollTo(0, 0) }}>Inicio</button><button onClick={() => { setView('reserva'); window.scrollTo(0, 0) }}>Reservar turno</button><button onClick={() => { setView('admin'); window.scrollTo(0, 0) }}>Administración</button></div><div className="footer-hours"><strong>NUESTROS HORARIOS</strong><span>Lunes a sábado</span><span>9:00 a 17:00 h</span></div></div><div className="footer-bottom"><span>© Sentirse Bien · Demo</span><span>Hecho con calma y dedicación &nbsp; ✳</span></div></footer>
+      ) : view === 'acceso' ? <AccessView navigate={setView} onLogin={(next) => { setUsuario(next); setSessionError(''); setView(returnAfterLogin); setReturnAfterLogin('home') }} /> : usuario && ((view === 'mis-turnos' && usuario.rol === 'CLIENTE') || (view === 'agenda' && usuario.rol === 'TRABAJADOR') || (view === 'admin' && usuario.rol === 'ADMIN')) ? <GestionViews key={usuario.id} usuario={usuario} navigate={setView} onCatalogChange={() => { setServicesLoading(true); setServicesVersion((v) => v + 1) }} /> : <main className="role-page"><p>Iniciá sesión para acceder a esta sección.</p><button onClick={() => setView('acceso')}>Iniciar sesión</button></main>}
+      <footer className="site-footer"><div className="footer-main"><div><span className="footer-brand">✳ &nbsp; sentirse bien</span><p>Un espacio para volver a vos.<br />Una pausa para sentirte bien.</p></div><div className="footer-links"><strong>EXPLORÁ</strong><button onClick={() => { setView('home'); window.scrollTo(0, 0) }}>Inicio</button><button onClick={() => { setView('reserva'); window.scrollTo(0, 0) }}>Reservar turno</button>{usuario?.rol === 'ADMIN' && <button onClick={() => { setView('admin'); window.scrollTo(0, 0) }}>Administración</button>}</div><div className="footer-hours"><strong>NUESTROS HORARIOS</strong><span>Lunes a sábado</span><span>9:00 a 17:00 h</span></div></div><div className="footer-bottom"><span>© Sentirse Bien · Demo</span><span>Hecho con calma y dedicación &nbsp; ✳</span></div></footer>
     </div>
   )
 }

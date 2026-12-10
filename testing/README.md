@@ -14,8 +14,8 @@ exclusivamente `127.0.0.1:55443/spa_aislado`. El script aplica las migraciones,
 verifica el contrato y prueba la API con datos ficticios. Luego inicia la API en
 `127.0.0.1:3000` y el frontend en `127.0.0.1:5173`, siempre que esos puertos
 estén libres. Presioná Enter en esa terminal para detener los tres servicios.
-Sin `-Mantener` ejecuta la verificación y termina. El frontend todavía usa datos
-simulados y no se comunica con la API.
+Sin `-Mantener` ejecuta la verificación y termina. El frontend conecta acceso y
+registro, catálogo, reservas y paneles a la API mediante el proxy de Vite.
 
 Las cuentas de prueba son `admin@example.test`, `trabajador@example.test` y
 `cliente@example.test`, con contraseña `SoloPrueba123!`. Solo existen en esta
@@ -44,12 +44,11 @@ npm run test:integration
 npm run test:e2e
 ```
 
-- `test:unit`: pruebas aisladas, sin HTTP ni PostgreSQL.
+- `test:unit`: pruebas aisladas, sin HTTP ni PostgreSQL, incluida la lógica del cliente de autenticación.
 - `test:integration`: las 42 pruebas HTTP existentes de autenticación, usuarios y
   servicios. Levantan un servidor local efímero y usan repositorios en memoria.
-- `test:e2e`: verifica si Playwright está instalado. No se incorporó todavía porque
-  el frontend activo sigue siendo la plantilla inicial de Vite y no hay un flujo de
-  usuario real que automatizar.
+- `test:e2e`: verifica si Playwright está instalado. Los recorridos automatizados
+  con navegador quedan pendientes hasta integrar las áreas restantes.
 
 ## Estructura
 

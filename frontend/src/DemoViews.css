@@ -1,4 +1,7 @@
 .account-button { border:1px solid var(--color-border-strong); border-radius:8px; color:var(--color-primary); background:transparent; padding:10px 13px; font-size:11px; font-weight:700; white-space:nowrap; }
+.auth-error, .session-error { background:#fff0ed; color:#8a3930; border:1px solid #f0c6be; padding:12px; border-radius:8px; font-size:12px; line-height:1.5; margin-top:14px; }
+.session-error { max-width:var(--content-width); margin:10px auto; }
+.demo-primary:disabled { opacity:.6; cursor:wait; }
 .access-page { min-height:610px; display:grid; grid-template-columns:1fr 1fr; }
 .access-intro { position:relative; overflow:hidden; background:#719882; color:white; padding:100px max(35px,calc((100vw - 1130px)/2)); padding-right:55px; }
 .access-intro h1 { font:400 clamp(42px,5vw,64px)/1.05 var(--font-display); letter-spacing:-.04em; margin:22px 0; position:relative; z-index:1; }.access-intro h1 em { font-weight:400; }.access-intro p { position:relative; z-index:1; color:#e5f1e6; font-size:13px; line-height:1.8; max-width:300px; }.access-art { position:absolute; font-size:370px; color:#a5c4ab; opacity:.22; right:-50px; bottom:-130px; }.access-signature { position:absolute; bottom:40px; font-size:9px; letter-spacing:.14em; color:#dceade; }

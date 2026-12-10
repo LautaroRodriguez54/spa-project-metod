@@ -1,6 +1,6 @@
 # Sentirse Bien
 
-Proyecto de gestión de un spa. El backend ofrece servicios, usuarios, autenticación y una API de turnos; el frontend de `main` es actualmente la plantilla inicial de React y Vite.
+Proyecto de gestión de un spa. El backend ofrece servicios, usuarios, autenticación y una API de turnos; el frontend incluye pantallas de inicio, acceso, reservas y paneles por rol.
 
 ## Requisitos
 
@@ -26,7 +26,7 @@ npm --prefix backend run dev
 npm --prefix frontend run dev
 ```
 
-La API escucha en `http://localhost:3000`; Vite indica su dirección al arrancar. La interfaz de `main` aún no está conectada a la API.
+La API escucha en `http://localhost:3000`; Vite indica su dirección al arrancar. En desarrollo, Vite redirige `/api` al backend para compartir la cookie de sesión. El acceso, el catálogo, las reservas y los paneles de cliente, trabajador y administración están conectados a la API. Esta configuración de proxy es para desarrollo; en un despliegue debe configurarse el mismo origen para `/api`.
 
 ### Base local persistente
 
@@ -58,6 +58,7 @@ datos ficticios se describe en `testing/README.md`.
 Todas estas rutas requieren la cookie de sesión. `GET /api/turnos` lista los turnos propios del cliente o trabajador, o todos para el administrador.
 
 - `PUT /api/turnos/trabajadores/:trabajadorId/servicios/:servicioId`: el administrador habilita un trabajador activo para un servicio activo.
+- `GET /api/turnos/habilitaciones` y `DELETE /api/turnos/trabajadores/:trabajadorId/servicios/:servicioId`: consulta y quita habilitaciones con rol administrador; la baja se rechaza si deja turnos activos sin cobertura.
 - `POST /api/turnos`: el cliente reserva con `{ "servicioId": 1, "fechaHoraInicio": "2027-01-11T12:00:00Z" }`. Se exige fecha ISO con zona y segundos.
 - `POST /api/turnos/:id/asignar`: administrador, con `{ "trabajadorId": 3 }`.
 - `POST /api/turnos/:id/confirmar` y `/rechazar`: trabajador asignado; el rechazo devuelve el turno a pendiente.
@@ -66,7 +67,7 @@ Todas estas rutas requieren la cookie de sesión. `GET /api/turnos` lista los tu
 
 La jornada es de lunes a sábado de 9 a 17, hora de Buenos Aires. Se comprueba la capacidad de las reservas pendientes y asignadas según la duración y las habilitaciones. Las mutaciones de turnos usan un bloqueo de PostgreSQL compartido para evitar reservas o asignaciones simultáneas que excedan capacidad.
 
-Al desactivar un trabajador o cambiar su rol, el backend impide el cambio si tiene turnos activos asignados o si quedaría capacidad insuficiente para cubrir las reservas pendientes. Esta comprobación comparte el bloqueo de las operaciones de turnos. Todavía no existe una consulta de horarios disponibles ni una interfaz de reservas.
+Al desactivar un trabajador o cambiar su rol, el backend impide el cambio si tiene turnos activos asignados o si quedaría capacidad insuficiente para cubrir las reservas pendientes. Esta comprobación comparte el bloqueo de las operaciones de turnos. La disponibilidad se consulta mediante `GET /api/turnos/disponibilidad?servicioId=...&fecha=AAAA-MM-DD`, con inicios cada 15 minutos en horario de Argentina. Al solicitar la reserva, el servidor vuelve a comprobar la capacidad. Los paneles muestran los turnos según el rol de la sesión.
 
 ## Comprobaciones
 

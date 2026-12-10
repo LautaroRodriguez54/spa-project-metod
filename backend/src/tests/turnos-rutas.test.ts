@@ -33,6 +33,7 @@ test('rutas de turnos validan sesión, rol y datos antes de llamar al repositori
     assert.equal((await fetch(base)).status, 401);
     const headers = { cookie: 'session=prueba', 'content-type': 'application/json' };
     assert.equal((await fetch(`${base}/1/asignar`, { method: 'POST', headers, body: JSON.stringify({ trabajadorId: 3 }) })).status, 403);
+    assert.equal((await fetch(`${base}/habilitaciones`, { headers })).status, 403);
     assert.equal((await fetch(base, { method: 'POST', headers, body: JSON.stringify({ servicioId: 1, fechaHoraInicio: '2027-01-01' }) })).status, 400);
     assert.equal((await fetch(base, { method: 'POST', headers, body: JSON.stringify({ servicioId: 1, fechaHoraInicio: '2027-01-01T12:00:00Z', clienteId: 5 }) })).status, 400);
     assert.equal(llamadas, 0);

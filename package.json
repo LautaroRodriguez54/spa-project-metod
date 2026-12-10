@@ -1,7 +1,7 @@
 {
   "scripts": {
     "test": "npm run test:unit && npm run test:integration",
-    "test:unit": "npm --prefix backend run build && node --test testing/unit/auth-crypto.test.mjs",
+    "test:unit": "npm --prefix backend run build && node --test testing/unit/auth-crypto.test.mjs testing/unit/auth-frontend.test.mjs testing/unit/reservas-frontend.test.mjs testing/unit/gestion-frontend.test.mjs",
     "test:integration": "npm --prefix backend test",
     "test:e2e": "node testing/e2e/check-playwright.mjs"
   },

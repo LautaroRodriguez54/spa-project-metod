@@ -34,15 +34,28 @@ try {
   assert.ok(clientSession.cookie && workerSession.cookie);
   const service = await request('/api/servicios', { method: 'POST', cookie: adminSession.cookie, data: { nombre: 'Masaje de prueba', duracion: 60, precio: '1000' } });
   await request(`/api/turnos/trabajadores/${worker.rows[0].id}/servicios/${service.data.id}`, { method: 'PUT', cookie: adminSession.cookie });
+  const habilitaciones = await request('/api/turnos/habilitaciones', { cookie: adminSession.cookie });
+  assert.ok(habilitaciones.data.some((h) => h.trabajadorId === worker.rows[0].id && h.servicioId === service.data.id));
+  assert.equal((await fetch(base + '/api/turnos/habilitaciones', { headers: { cookie: clientSession.cookie } })).status, 403);
   const date = new Date(); date.setUTCDate(date.getUTCDate() + 9); while (date.getUTCDay() === 0) date.setUTCDate(date.getUTCDate() + 1); date.setUTCHours(13, 0, 0, 0);
   const turno = await request('/api/turnos', { method: 'POST', cookie: clientSession.cookie, data: { servicioId: service.data.id, fechaHoraInicio: date.toISOString().replace('.000Z', 'Z') } });
   assert.equal(turno.data.estado, 'PENDIENTE_ASIGNACION');
+  assert.equal((await fetch(base + `/api/turnos/trabajadores/${worker.rows[0].id}/servicios/${service.data.id}`, { method: 'DELETE', headers: { cookie: adminSession.cookie } })).status, 409);
+  const clienteTurnos = await request('/api/turnos', { cookie: clientSession.cookie });
+  assert.equal(clienteTurnos.data[0].servicioNombre, 'Masaje de prueba');
+  assert.equal(clienteTurnos.data[0].clienteNombre, 'Clara Prueba');
+  assert.equal((await request('/api/turnos', { cookie: workerSession.cookie })).data.length, 0);
   const assigned = await request(`/api/turnos/${turno.data.id}/asignar`, { method: 'POST', cookie: adminSession.cookie, data: { trabajadorId: worker.rows[0].id } });
   assert.equal(assigned.data.estado, 'ASIGNADO');
+  const agenda = await request('/api/turnos', { cookie: workerSession.cookie });
+  assert.equal(agenda.data[0].trabajadorNombre, 'Tomas Prueba');
   const confirmed = await request(`/api/turnos/${turno.data.id}/confirmar`, { method: 'POST', cookie: workerSession.cookie });
   assert.equal(confirmed.data.estado, 'CONFIRMADO');
   const cancelled = await request(`/api/turnos/${turno.data.id}/cancelar`, { method: 'POST', cookie: clientSession.cookie });
   assert.equal(cancelled.data.estado, 'CANCELADO');
+  await request(`/api/turnos/trabajadores/${worker.rows[0].id}/servicios/${service.data.id}`, { method: 'DELETE', cookie: adminSession.cookie });
+  assert.equal((await request('/api/turnos/habilitaciones', { cookie: adminSession.cookie })).data.length, 0);
+  await request(`/api/turnos/trabajadores/${worker.rows[0].id}/servicios/${service.data.id}`, { method: 'PUT', cookie: adminSession.cookie });
   console.log(`OK: registro, sesiones, servicio, habilitación, reserva, asignación, confirmación y cancelación (admin ${admin.rows[0].id}).`);
 } catch (error) {
   console.error('Falló la verificación del entorno aislado:', error);

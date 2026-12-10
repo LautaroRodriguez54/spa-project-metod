@@ -20,7 +20,14 @@ function body(value: unknown, campos: string[]): Record<string, unknown> {
 
 export function createTurnosRouter(repository: TurnoRepository, auth: AuthService): Router {
   const router = Router();
+  router.get('/disponibilidad', async (req, res) => {
+    const fecha = req.query['fecha'];
+    if (typeof fecha !== 'string') throw new AppError('Se requiere una fecha.', 400);
+    const horarios = await repository.disponibilidad(id(req.query['servicioId']), fecha);
+    res.json({ fecha, horarios });
+  });
   router.use(createRequireAuth(auth));
+  router.get('/habilitaciones', requireRole('ADMIN'), async (_req, res) => { res.json(await repository.habilitaciones()); });
   router.get('/', async (req, res) => { res.json(await repository.listar(req.usuario!)); });
   router.post('/', requireRole('CLIENTE'), async (req, res) => {
     const datos = body(req.body, ['servicioId', 'fechaHoraInicio']);
@@ -43,6 +50,10 @@ export function createTurnosRouter(repository: TurnoRepository, auth: AuthServic
   router.put('/trabajadores/:trabajadorId/servicios/:servicioId', requireRole('ADMIN'), async (req, res) => {
     body(req.body, []);
     await repository.habilitar(id(req.params['trabajadorId']), id(req.params['servicioId']));
+    res.status(204).end();
+  });
+  router.delete('/trabajadores/:trabajadorId/servicios/:servicioId', requireRole('ADMIN'), async (req, res) => {
+    await repository.deshabilitar(id(req.params['trabajadorId']), id(req.params['servicioId']));
     res.status(204).end();
   });
   return router;
