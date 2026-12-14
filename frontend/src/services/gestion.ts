@@ -21,6 +21,7 @@ export function createGestionApi(request: typeof fetch = fetch) {
   async function list<T>(path: string): Promise<T[]> { const result = await call(path); if (!Array.isArray(result)) throw new ApiError('La respuesta del servidor no es válida.', 0); return result as T[] }
   return {
     turnos: () => list<Turno>('/api/turnos'),
+    trabajadoresDisponibles: (id: number) => list<number>(`/api/turnos/${id}/trabajadores-disponibles`),
     trabajadores: () => list<Usuario>('/api/usuarios?rol=TRABAJADOR'),
     usuarios: (rol: 'CLIENTE' | 'TRABAJADOR' | 'ADMIN') => list<Usuario>(`/api/usuarios?rol=${rol}`),
     crearUsuario: (datos: { nombre: string; apellido: string; email: string; password: string; rol: 'CLIENTE' | 'TRABAJADOR' }) => call('/api/usuarios', 'POST', datos),

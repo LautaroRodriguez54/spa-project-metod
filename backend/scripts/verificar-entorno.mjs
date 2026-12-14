@@ -44,6 +44,9 @@ try {
   const date = new Date(); date.setUTCDate(date.getUTCDate() + 9); while (date.getUTCDay() === 0) date.setUTCDate(date.getUTCDate() + 1); date.setUTCHours(13, 0, 0, 0);
   const turno = await request('/api/turnos', { method: 'POST', cookie: clientSession.cookie, data: { servicioId: service.data.id, fechaHoraInicio: date.toISOString().replace('.000Z', 'Z') } });
   assert.equal(turno.data.estado, 'PENDIENTE_ASIGNACION');
+  const urlDisponibles = `/api/turnos/${turno.data.id}/trabajadores-disponibles`;
+  assert.deepEqual((await request(urlDisponibles, { cookie: adminSession.cookie })).data, [worker.rows[0].id]);
+  assert.equal((await fetch(base + urlDisponibles, { headers: { cookie: clientSession.cookie } })).status, 403);
   assert.equal((await fetch(base + `/api/turnos/trabajadores/${worker.rows[0].id}/servicios/${service.data.id}`, { method: 'DELETE', headers: { cookie: adminSession.cookie } })).status, 409);
   const clienteTurnos = await request('/api/turnos', { cookie: clientSession.cookie });
   assert.equal(clienteTurnos.data[0].servicioNombre, 'Masaje de prueba');
@@ -53,6 +56,7 @@ try {
   assert.equal((await request('/api/turnos', { cookie: workerSession.cookie })).data.length, 0);
   const assigned = await request(`/api/turnos/${turno.data.id}/asignar`, { method: 'POST', cookie: adminSession.cookie, data: { trabajadorId: worker.rows[0].id } });
   assert.equal(assigned.data.estado, 'ASIGNADO');
+  assert.equal((await fetch(base + urlDisponibles, { headers: { cookie: adminSession.cookie } })).status, 409);
   assert.equal((await request('/api/turnos', { cookie: otroTrabajador.cookie })).data.length, 0);
   assert.equal((await fetch(base + `/api/turnos/${turno.data.id}/confirmar`, { method: 'POST', headers: { cookie: otroTrabajador.cookie } })).status, 403);
   const agenda = await request('/api/turnos', { cookie: workerSession.cookie });

@@ -1,11 +1,14 @@
 {
   "scripts": {
     "test": "npm run test:unit && npm run test:integration",
-    "test:unit": "npm --prefix backend run build && node --test testing/unit/auth-crypto.test.mjs testing/unit/auth-frontend.test.mjs testing/unit/reservas-frontend.test.mjs testing/unit/gestion-frontend.test.mjs testing/unit/errores-frontend.test.mjs",
+    "test:unit": "npm --prefix backend run build && node --test testing/unit/auth-crypto.test.mjs testing/unit/auth-frontend.test.mjs testing/unit/reservas-frontend.test.mjs testing/unit/gestion-frontend.test.mjs testing/unit/errores-frontend.test.mjs testing/unit/filtros-turnos.test.mjs",
     "test:integration": "npm --prefix backend test",
-    "test:e2e": "node testing/e2e/check-playwright.mjs"
+    "test:e2e": "powershell -NoProfile -ExecutionPolicy Bypass -File testing/entorno-aislado.ps1 -E2E"
   },
   "dependencies": {
     "node": "^26.8.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }

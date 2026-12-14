@@ -1,11 +1,10 @@
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-
 try {
   require.resolve('@playwright/test');
-  console.log('Playwright está instalado. Agrega aquí los flujos E2E cuando el frontend tenga funcionalidades reales.');
+  console.log('Playwright está instalado. Ejecutá npm run test:e2e para iniciar el entorno aislado y las pruebas.');
 } catch {
-  console.error('Playwright aún no está instalado. La automatización E2E queda pendiente hasta tener flujos frontend reales.');
+  console.error('Instalá las dependencias con npm install y el navegador con npx playwright install chromium.');
   process.exitCode = 1;
 }

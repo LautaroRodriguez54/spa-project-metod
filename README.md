@@ -82,7 +82,7 @@ npm --prefix frontend run build
 npm --prefix frontend run lint
 ```
 
-Las pruebas de integración usan repositorios en memoria y puertos locales efímeros, sin modificar PostgreSQL. Consulta [testing/README.md](testing/README.md) para detalles. Playwright todavía no está instalado y `npm run test:e2e` informa que está pendiente.
+Las pruebas de integración usan repositorios en memoria y puertos locales efímeros, sin modificar PostgreSQL. Consulta [testing/README.md](testing/README.md) para detalles. Para las pruebas de navegador con Playwright, consultá [testing/e2e/README.md](testing/e2e/README.md).
 
 ## Componentes visuales y Prisma Studio
 

@@ -29,6 +29,7 @@ export function createTurnosRouter(repository: TurnoRepository, auth: AuthServic
   router.use(createRequireAuth(auth));
   router.get('/habilitaciones', requireRole('ADMIN'), async (_req, res) => { res.json(await repository.habilitaciones()); });
   router.get('/', async (req, res) => { res.json(await repository.listar(req.usuario!)); });
+  router.get('/:id/trabajadores-disponibles', requireRole('ADMIN'), async (req, res) => { res.json(await repository.trabajadoresDisponibles(id(req.params['id']))); });
   router.post('/', requireRole('CLIENTE'), async (req, res) => {
     const datos = body(req.body, ['servicioId', 'fechaHoraInicio']);
     if (typeof datos.fechaHoraInicio !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)$/.test(datos.fechaHoraInicio)) throw new AppError('La fecha debe ser ISO 8601 con zona horaria y precisión de segundos.', 400);

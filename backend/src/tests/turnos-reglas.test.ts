@@ -1,7 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hayCapacidad, type TurnoCapacidad } from '../modules/turnos/disponibilidad.js';
+import { hayCapacidad, trabajadoresDisponibles, type TurnoCapacidad } from '../modules/turnos/disponibilidad.js';
 import { puedeCancelarCliente, validarFechaReserva } from '../modules/turnos/reglas-fecha.js';
+
+test('profesionales disponibles preservan cobertura de otros turnos pendientes', () => {
+  const personal = [{ id: 1, servicios: [1, 2] }, { id: 2, servicios: [1] }, { id: 3, servicios: [2] }];
+  const turno = { inicio: 10, fin: 12, servicioId: 1, trabajadorId: null };
+  const pendiente = { inicio: 10, fin: 12, servicioId: 2, trabajadorId: null };
+  const ocupado = { inicio: 10, fin: 12, servicioId: 2, trabajadorId: 3 };
+  assert.deepEqual(trabajadoresDisponibles(turno, [pendiente, ocupado], personal), [2]);
+  assert.deepEqual(trabajadoresDisponibles(turno, [{ ...ocupado, fin: 10, inicio: 8 }], personal), [1, 2]);
+  assert.deepEqual(trabajadoresDisponibles(turno, [{ ...ocupado, trabajadorId: 2 }], personal), []);
+});
 
 test('la capacidad contempla habilitaciones y reservas pendientes simultáneas', () => {
   const personal = [{ id: 1, servicios: [1, 2] }, { id: 2, servicios: [1] }];

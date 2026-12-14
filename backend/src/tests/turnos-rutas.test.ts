@@ -34,6 +34,7 @@ test('rutas de turnos validan sesión, rol y datos antes de llamar al repositori
     const headers = { cookie: 'session=prueba', 'content-type': 'application/json' };
     assert.equal((await fetch(`${base}/1/asignar`, { method: 'POST', headers, body: JSON.stringify({ trabajadorId: 3 }) })).status, 403);
     assert.equal((await fetch(`${base}/habilitaciones`, { headers })).status, 403);
+    assert.equal((await fetch(`${base}/1/trabajadores-disponibles`, { headers })).status, 403);
     assert.equal((await fetch(base, { method: 'POST', headers, body: JSON.stringify({ servicioId: 1, fechaHoraInicio: '2027-01-01' }) })).status, 400);
     assert.equal((await fetch(base, { method: 'POST', headers, body: JSON.stringify({ servicioId: 1, fechaHoraInicio: '2027-01-01T12:00:00Z', clienteId: 5 }) })).status, 400);
     assert.equal(llamadas, 0);
@@ -52,7 +53,7 @@ test('acciones de turnos aplican la matriz de roles antes de consultar datos', a
   };
   const auth = { authenticate: async (token: string) => usuarios[token]! } as unknown as AuthService;
   let llamadas = 0;
-  const repo = { actuar: async () => { llamadas++; return {}; } } as unknown as TurnoRepository;
+  const repo = { actuar: async () => { llamadas++; return {}; }, trabajadoresDisponibles: async () => [2] } as unknown as TurnoRepository;
   const app = express(); app.use(express.json()); app.use('/api/turnos', createTurnosRouter(repo, auth)); app.use(errorHandler);
   const server = createServer(app); server.listen(0, '127.0.0.1'); await once(server, 'listening');
   const address = server.address(); assert.ok(address && typeof address !== 'string');
@@ -71,5 +72,9 @@ test('acciones de turnos aplican la matriz de roles antes de consultar datos', a
       assert.equal(llamadas - previo, esperado === 200 ? 1 : 0, `${rol}: ${accion} no debe acceder al repositorio si se deniega`);
     }
     assert.equal((await fetch(`${base}/cancelar`, { method: 'POST' })).status, 401);
+    assert.equal((await fetch(`${base}/trabajadores-disponibles`, { headers: { cookie: 'session=cliente' } })).status, 403);
+    const disponibles = await fetch(`${base}/trabajadores-disponibles`, { headers: { cookie: 'session=admin' } });
+    assert.equal(disponibles.status, 200);
+    assert.deepEqual(await disponibles.json(), [2]);
   } finally { await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve())); }
 });

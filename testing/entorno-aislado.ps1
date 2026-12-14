@@ -1,4 +1,4 @@
-param([string]$PostgresBin = 'C:\Program Files\PostgreSQL\18\bin', [string]$TemporaryRoot = [IO.Path]::GetTempPath(), [switch]$Mantener, [ValidateRange(1,65535)][int]$ApiPort = 3000, [ValidateRange(1,65535)][int]$FrontendPort = 5173)
+param([string]$PostgresBin = 'C:\Program Files\PostgreSQL\18\bin', [string]$TemporaryRoot = [IO.Path]::GetTempPath(), [switch]$Mantener, [switch]$E2E, [ValidateRange(1,65535)][int]$ApiPort = 3000, [ValidateRange(1,65535)][int]$FrontendPort = 5173)
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -11,6 +11,7 @@ $frontendProcess = $null
 $oldDatabaseUrl = $env:DATABASE_URL
 $oldApiPort = $env:PORT
 $oldProxy = $env:SPA_API_PROXY
+$oldE2E = $env:SPA_E2E_ISOLATED
 
 function Invoke-Checked([string]$program, [string[]]$arguments) {
   & $program @arguments
@@ -18,6 +19,18 @@ function Invoke-Checked([string]$program, [string[]]$arguments) {
 }
 
 try {
+  if ($E2E -and $Mantener) { throw 'Usá -E2E o -Mantener, no ambos.' }
+  if ($E2E) {
+    if ($ApiPort -ne 3000 -and $ApiPort -ne 3001) { throw 'E2E utiliza exclusivamente el puerto API 3001.' }
+    if ($FrontendPort -ne 5173 -and $FrontendPort -ne 5174) { throw 'E2E utiliza exclusivamente el puerto frontend 5174.' }
+    $ApiPort = 3001; $FrontendPort = 5174
+  }
+  if ($E2E -or $Mantener) {
+    if ($ApiPort -eq $FrontendPort) { throw 'Los puertos de API y frontend deben ser diferentes.' }
+    foreach ($port in @($ApiPort, $FrontendPort)) {
+      if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) { throw "El puerto $port ya está ocupado; la prueba no reutiliza servicios existentes." }
+    }
+  }
   if (-not (Test-Path -LiteralPath $pgCtl)) { throw 'No se encontró PostgreSQL. Indicá su carpeta bin mediante -PostgresBin.' }
   New-Item -ItemType Directory -Path $testDir | Out-Null
   Write-Host "Instancia aislada temporal: $testDir"
@@ -33,7 +46,7 @@ try {
     Invoke-Checked 'npx.cmd' @('prisma', 'db', 'verify', '--db', $env:DATABASE_URL)
     Write-Host 'Probando el flujo de la API con datos ficticios...'
     Invoke-Checked 'npx.cmd' @('tsx', 'scripts/verificar-entorno.mjs')
-    if ($Mantener) {
+    if ($Mantener -or $E2E) {
       if ($ApiPort -eq $FrontendPort) { throw 'Los puertos de API y frontend deben ser diferentes.' }
       foreach ($port in @($ApiPort, $FrontendPort)) {
         if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) { throw "El puerto $port ya está ocupado; cerrá la aplicación correspondiente y volvé a intentar." }
@@ -58,7 +71,12 @@ try {
       Write-Host "API de prueba: http://127.0.0.1:$ApiPort/"
       Write-Host 'Cuentas ficticias: admin@example.test, trabajador@example.test, cliente@example.test; contraseña: SoloPrueba123!'
       Write-Host 'El acceso, catálogo, reservas y paneles se conectan a esta API aislada.'
-      Read-Host 'Presioná Enter para detener el entorno aislado' | Out-Null
+      if ($E2E) {
+        $env:SPA_E2E_ISOLATED = 'spa_aislado_55443_3001_5174'
+        Push-Location $repo
+        try { Invoke-Checked 'npx.cmd' @('playwright', 'test', '--config', 'testing/e2e/playwright.config.mjs') }
+        finally { Pop-Location }
+      } else { Read-Host 'Presioná Enter para detener el entorno aislado' | Out-Null }
     }
   } finally { Pop-Location }
 } finally {
@@ -68,6 +86,7 @@ try {
   $env:DATABASE_URL = $oldDatabaseUrl
   $env:PORT = $oldApiPort
   $env:SPA_API_PROXY = $oldProxy
+  $env:SPA_E2E_ISOLATED = $oldE2E
   if ($started) { & $pgCtl -D $testDir stop -m fast }
   Write-Host "Archivos temporales de la instancia aislada: $testDir"
 }

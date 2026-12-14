@@ -1,4 +1,32 @@
 .account-button { border:1px solid var(--color-border-strong); border-radius:8px; color:var(--color-primary); background:transparent; padding:10px 13px; font-size:11px; font-weight:700; white-space:nowrap; }
+.turno-filtros { display:flex; flex-wrap:wrap; gap:16px; margin:0 0 20px; padding:16px; background:var(--color-mint); border-radius:var(--radius-md); }
+.turno-filtros label { display:grid; gap:7px; flex:1 1 220px; color:var(--color-text); font-size:12px; font-weight:600; }
+.turno-filtros input,.turno-filtros select { width:100%; min-width:0; padding:11px; border:1px solid var(--color-border-strong); border-radius:8px; background:var(--color-surface); color:var(--color-text); font:inherit; }
+
+/* Formularios y acciones del panel comparten los mismos tokens que el resto del sitio. */
+.management > h2, .management > h3 { margin: 27px 27px 8px; font: 400 28px var(--font-display); color: var(--color-text); }
+.management > h3 { font-size: 22px; }
+.management > p, .management > .auth-error, .management > .form-message { margin: 0 27px 20px; }
+.management > p { color: var(--color-text-muted); font: 13px/1.6 var(--font-body); }
+.management > form.access-card { width: min(410px, calc(100% - 54px)); margin: 0 27px 24px; }
+.management > form.access-card h3 { margin: 0 0 18px; font: 400 22px var(--font-display); }
+.management > form.access-card label { display: block; margin: 16px 0 0; color: var(--color-text); font: 600 12px var(--font-body); }
+.management > form.access-card input, .management > form.access-card select { display: block; width: 100%; margin-top: 8px; padding: 12px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font: 13px var(--font-body); }
+.management > form.access-card button { margin: 20px 10px 0 0; }
+.management > .filters { margin: 0 27px; }
+.appointment-info .worker-actions { margin-top: 14px; }
+.appointment-info .confirm-inline { display: grid; grid-template-columns: repeat(2, max-content); gap: 10px 16px; align-items: center; justify-content: start; }
+.appointment-info .confirm-inline label { grid-column: 1 / -1; display: grid; gap: 7px; color: var(--color-text); font: 600 12px var(--font-body); }
+.appointment-info .confirm-inline input { width: min(100%, 360px); padding: 10px; border: 1px solid var(--color-border-strong); border-radius: 8px; color: var(--color-text); font: 13px var(--font-body); }
+.appointment-info .confirm-inline button { padding: 8px 0; white-space: normal; }
+@media (max-width: 560px) {
+  .management > h2, .management > h3 { margin-left: 18px; margin-right: 18px; }
+  .management > p, .management > .auth-error, .management > .form-message { margin-left: 18px; margin-right: 18px; }
+  .management > form.access-card { width: calc(100% - 36px); margin-left: 18px; margin-right: 18px; }
+  .management > .filters { margin-left: 18px; margin-right: 18px; }
+  .appointment-info .worker-actions { width: 100%; margin-left: 0; }
+  .appointment-info .confirm-inline { grid-template-columns: minmax(0, auto) minmax(0, auto); }
+}
 .auth-error, .session-error { background:#fff0ed; color:#8a3930; border:1px solid #f0c6be; padding:12px; border-radius:8px; font-size:12px; line-height:1.5; margin-top:14px; }
 .session-error { max-width:var(--content-width); margin:10px auto; }
 .demo-primary:disabled { opacity:.6; cursor:wait; }

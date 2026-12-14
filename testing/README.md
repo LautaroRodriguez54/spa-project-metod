@@ -45,10 +45,8 @@ npm run test:e2e
 ```
 
 - `test:unit`: pruebas aisladas, sin HTTP ni PostgreSQL, incluida la lógica del cliente de autenticación.
-- `test:integration`: las 42 pruebas HTTP existentes de autenticación, usuarios y
-  servicios. Levantan un servidor local efímero y usan repositorios en memoria.
-- `test:e2e`: verifica si Playwright está instalado. Los recorridos automatizados
-  con navegador quedan pendientes hasta integrar las áreas restantes.
+- `test:integration`: pruebas HTTP de autenticación, usuarios, servicios y turnos. Levantan un servidor local efímero y usan repositorios en memoria.
+- `test:e2e`: inicia una base y servidores temporales, y ejecuta los recorridos de Playwright. Consultá [e2e/README.md](e2e/README.md) para los requisitos.
 
 ## Estructura
 

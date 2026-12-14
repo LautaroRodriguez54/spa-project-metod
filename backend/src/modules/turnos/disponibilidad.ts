@@ -42,3 +42,9 @@ export function hayCapacidad(turnos: readonly TurnoCapacidad[], trabajadores: re
 
   return buscar(0);
 }
+
+/** Profesionales que pueden tomar el turno sin dejar otros pendientes sin cobertura. */
+export function trabajadoresDisponibles(turno: TurnoCapacidad, existentes: readonly TurnoCapacidad[], trabajadores: readonly TrabajadorHabilitado[]): number[] {
+  return trabajadores.filter((trabajador) => trabajador.servicios.includes(turno.servicioId) &&
+    hayCapacidad([...existentes, { ...turno, trabajadorId: trabajador.id }], trabajadores)).map((trabajador) => trabajador.id);
+}

@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import pg from 'pg';
 import { AppError } from '../../errors/app-error.js';
-import { hayCapacidad, type TurnoCapacidad, type TrabajadorHabilitado } from './disponibilidad.js';
+import { hayCapacidad, trabajadoresDisponibles, type TurnoCapacidad, type TrabajadorHabilitado } from './disponibilidad.js';
 import { puedeCancelarCliente, validarFechaReserva } from './reglas-fecha.js';
 import { calcularHorarios, type HorarioDisponible } from './horarios-disponibles.js';
 import type { UsuarioResponse } from '../usuarios/usuario.types.js';
@@ -15,6 +15,7 @@ type Accion = 'asignar' | 'confirmar' | 'rechazar' | 'cancelar' | 'completar';
 
 export interface TurnoRepository {
   disponibilidad(servicioId: number, fecha: string): Promise<HorarioDisponible[]>;
+  trabajadoresDisponibles(id: number): Promise<number[]>;
   listar(usuario: UsuarioResponse): Promise<Turno[]>;
   crear(usuario: UsuarioResponse, servicioId: number, inicio: Date): Promise<Turno>;
   actuar(usuario: UsuarioResponse, id: number, accion: Accion, trabajadorId?: number, motivo?: string): Promise<Turno>;
@@ -36,6 +37,17 @@ export class PostgresTurnoRepository implements TurnoRepository {
       if (!result.rows[0]) throw new AppError('Servicio activo no encontrado.', 404);
       const { existentes, trabajadores } = await cargarCapacidad(client, fecha);
       return calcularHorarios(fecha, servicioId, result.rows[0].duracionMinutos, existentes, trabajadores);
+    });
+  }
+
+  async trabajadoresDisponibles(id: number): Promise<number[]> {
+    return this.transaccion(async (client) => {
+      const turno = (await client.query<Turno>('SELECT * FROM public.turno WHERE id=$1', [id])).rows[0];
+      if (!turno) throw new AppError('Turno no encontrado.', 404);
+      if (turno.estado !== 'PENDIENTE_ASIGNACION' || turno.fechaHoraInicio.getTime() <= Date.now()) throw new AppError('El turno no se puede asignar.', 409);
+      const fecha = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit' }).format(turno.fechaHoraInicio);
+      const { existentes, trabajadores } = await cargarCapacidad(client, fecha, turno.id);
+      return trabajadoresDisponibles({ inicio: turno.fechaHoraInicio.getTime(), fin: turno.fechaHoraFin.getTime(), servicioId: turno.servicioId, trabajadorId: null }, existentes, trabajadores);
     });
   }
 
