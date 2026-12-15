@@ -1,0 +1,6 @@
+[build]
+  command = "npm --prefix frontend ci && npm --prefix frontend run build && node scripts/netlify-redirects.mjs"
+  publish = "frontend/dist"
+
+[build.environment]
+  NODE_VERSION = "24.14.1"
