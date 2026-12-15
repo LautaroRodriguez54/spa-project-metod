@@ -1,0 +1,9 @@
+{
+  "fecha": "2026-12-15",
+  "modelo": "Gemma 3 4B",
+  "cantidad": 50,
+  "fuente": "Booking.com Accommodation Review Dataset",
+  "url": "https://huggingface.co/datasets/Booking-com/accommodation-reviews",
+  "nota": "Resumen generado con Gemma y revisado para la demostración. Es una muestra externa de hoteles, no opiniones de Sentirse Bien.",
+  "resumen": "En la muestra se mencionan experiencias positivas con el spa, los tratamientos y los masajes. Algunas opiniones señalan dificultades para reservar o conseguir información sobre promociones y horarios. Los comentarios corresponden a distintos alojamientos y no permiten sacar conclusiones sobre Sentirse Bien."
+}

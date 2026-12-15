@@ -1,0 +1,20 @@
+{
+  "fecha": "2026-12-15",
+  "modelo": "Gemma 3 4B",
+  "nota": "Resumen generado con Gemma y revisado para la demostración.",
+  "resumen": "Las opiniones ficticias destacan un ambiente tranquilo y una atención cálida. Las experiencias se describen como una oportunidad para desconectar, descansar y recuperar energía. No hay información suficiente para identificar aspectos a mejorar.",
+  "originales": [
+    {
+      "nombre": "Lucía",
+      "texto": "Una pausa muy linda para desconectar y volver con más energía."
+    },
+    {
+      "nombre": "Mariana",
+      "texto": "El ambiente transmite mucha calma y la atención fue muy cálida."
+    },
+    {
+      "nombre": "Pablo",
+      "texto": "Disfruté mucho la experiencia, me ayudó a regalarme un momento de descanso."
+    }
+  ]
+}

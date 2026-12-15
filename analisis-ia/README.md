@@ -6,13 +6,19 @@ El panel de administración permite generar un resumen orientativo con el modelo
 
 1. Instalá [Ollama para Windows](https://ollama.com/download/windows), iniciá la aplicación y descargá el modelo con `ollama pull gemma3:4b`. La primera descarga requiere conexión y espacio en disco; después el análisis se ejecuta localmente.
 2. Iniciá backend y frontend como se explica en el [README principal](../README.md), o utilizá el entorno aislado de pruebas.
-3. Ingresá como administrador y, en **Opiniones de clientes**, elegí la fuente y pulsá **Generar resumen**. El panel muestra la cantidad procesada y permite consultar los textos originales.
+3. Ingresá como administrador y, en **Opiniones de clientes**, consultá el resumen ficticio guardado o abrí **Generar un resumen en local con Gemma**, elegí la fuente y pulsá **Generar resumen**. El panel muestra la cantidad procesada y permite consultar los textos originales.
 
 La fuente **Opiniones de Sentirse Bien** analiza hasta 50 opiniones guardadas, visibles y ocultas, empezando por las más recientes. Si no hay ninguna, analiza los tres ejemplos ficticios del inicio y lo indica en pantalla. La fuente **Muestra de Booking** usa hasta 50 reseñas locales en inglés, identificadas como datos externos; no son reseñas del spa.
 
 El procesamiento se realiza en grupos de diez y, cuando hay varios, combina los resúmenes parciales. Puede tardar; si Ollama está detenido o falta el modelo, el panel informa el error. Las opiniones se envían únicamente al servicio Ollama local configurado en la aplicación (`127.0.0.1:11434`); evitá incorporar datos sensibles en una demostración.
 
 **El resultado es orientativo y puede inventar, omitir o mezclar detalles.** Comparalo con las opiniones originales antes de presentarlo como conclusión. No se calculan métricas de calidad estadísticamente representativas con la muestra disponible.
+
+## Resumen guardado para la exposición
+
+El panel incluye una instantánea en frontend/src/resumen-demostracion.json, generada con Gemma a partir de los tres ejemplos ficticios propios y revisada para eliminar afirmaciones no respaldadas. Indica fecha, cantidad y textos de origen. No consulta Ollama ni se actualiza automáticamente al recibir nuevas opiniones. Cambiarla requiere revisar y actualizar ese archivo; no contiene datos de Booking.
+
+La segunda instantánea, en `frontend/src/resumen-booking.json`, resume 50 opiniones de Booking. Está identificada como muestra externa y el texto fue revisado; los textos originales no se incluyen en el archivo. El acceso local a la muestra sigue siendo independiente. Antes de publicar esta instantánea o distribuir datos derivados es necesario aclarar la discrepancia de la licencia descrita a continuación.
 
 ## Muestra de Booking y licencia
 

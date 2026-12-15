@@ -21,3 +21,11 @@
 .resumen-ia label { font: 600 12px var(--font-body); }
 .resumen-ia select { font: 13px var(--font-body); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 8px; padding: 10px; max-width: 100%; }
 .resumen-ia summary { cursor: pointer; color: var(--color-primary); font: 600 12px var(--font-body); }
+
+.resumen-guardado { padding: 16px; background: var(--color-background); border-radius: var(--radius-md); }
+.resumen-guardado h4 { font: 400 18px var(--font-display); margin: 0; }
+.resumen-local { margin-top: 20px; }
+.resumen-local > summary { padding: 10px 0; }
+
+.resumen-booking { margin-top: 16px; }
+.resumen-booking a { color: var(--color-primary); }
