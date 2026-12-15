@@ -28,6 +28,20 @@ en otra carpeta, podés ejecutar directamente:
 npm run test:e2e
 ```
 
+Para mostrar la ejecución paso a paso en Chromium con Playwright Inspector, en
+PowerShell ejecutá:
+
+```powershell
+$env:PWDEBUG = '1'
+npm run test:e2e
+Remove-Item Env:PWDEBUG
+```
+
+El Inspector pausa el recorrido; usá el botón verde para continuar o los controles
+para avanzar una acción a la vez. El entorno se levanta por sí solo: no abras otra
+instancia en esos puertos. Si interrumpís el comando antes de la última línea,
+ejecutá `Remove-Item Env:PWDEBUG` para volver al modo sin ventana.
+
 Se crea una instancia nueva en una carpeta temporal, se aplican y verifican las
 migraciones, se cargan datos ficticios y se ejecutan los recorridos. Se requieren
 libres los puertos locales **55443** (PostgreSQL), **3001** (API) y **5174**
@@ -37,5 +51,7 @@ Los resultados de fallos se guardan en `test-results/` y están excluidos de Git
 
 Los casos incluyen registro, reserva del cliente, asignación del administrador,
 rechazo y confirmación del trabajador, cancelación, permisos y sesión vencida.
+También verifican filtros, navegación con teclado, vista móvil y un error de servidor.
+Se ejercita la publicación de una opinión de un turno completado y su ocultación y restauración desde administración.
 Usan cuentas ficticias de la instancia temporal. Las pruebas son secuenciales y
 cada ejecución parte de una base nueva. Para repetirlas, ejecutá el mismo comando.

@@ -6,13 +6,13 @@ Con Node, las dependencias instaladas y PostgreSQL 15 o posterior instalado,
 ejecutá desde PowerShell en la raíz del repositorio:
 
 ```powershell
-& .\testing\entorno-aislado.ps1 -Mantener
+& .\testing\entorno-aislado.ps1 -Mantener -ApiPort 3001 -FrontendPort 5174
 ```
 
 Se crea una instancia PostgreSQL nueva en un directorio temporal y se usa
 exclusivamente `127.0.0.1:55443/spa_aislado`. El script aplica las migraciones,
 verifica el contrato y prueba la API con datos ficticios. Luego inicia la API en
-`127.0.0.1:3000` y el frontend en `127.0.0.1:5173`, siempre que esos puertos
+`127.0.0.1:3001` y el frontend en `127.0.0.1:5174`, siempre que esos puertos
 estén libres. Presioná Enter en esa terminal para detener los tres servicios.
 Sin `-Mantener` ejecuta la verificación y termina. El frontend conecta acceso y
 registro, catálogo, reservas y paneles a la API mediante el proxy de Vite.
@@ -44,7 +44,7 @@ npm run test:integration
 npm run test:e2e
 ```
 
-- `test:unit`: pruebas aisladas, sin HTTP ni PostgreSQL, incluida la lógica del cliente de autenticación.
+- `test:unit`: pruebas aisladas, sin PostgreSQL, de autenticación, servicios del frontend, filtros y presentación de errores.
 - `test:integration`: pruebas HTTP de autenticación, usuarios, servicios y turnos. Levantan un servidor local efímero y usan repositorios en memoria.
 - `test:e2e`: inicia una base y servidores temporales, y ejecuta los recorridos de Playwright. Consultá [e2e/README.md](e2e/README.md) para los requisitos.
 

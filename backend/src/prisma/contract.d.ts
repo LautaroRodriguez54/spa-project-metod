@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'362d04470472ab1aa350d26d7d86032607a99b39860d1706d6664e8300a3105d'>;
+  StorageHashBase<'a674b0a39c12232aa8e1f0ddb9650828f0dc92de5e564dbdd3293a075b347cdd'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -249,6 +249,15 @@ export type FieldOutputTypes = {
       readonly horaFin: TimeString<0>;
       readonly activo: CodecTypes['pg/bool@1']['output'];
     };
+    readonly Opinion: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly turnoId: CodecTypes['pg/int4@1']['output'];
+      readonly clienteId: CodecTypes['pg/int4@1']['output'];
+      readonly puntuacion: CodecTypes['pg/int4@1']['output'];
+      readonly comentario: CodecTypes['pg/text@1']['output'];
+      readonly visible: CodecTypes['pg/bool@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
     readonly Servicio: {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly nombre: CodecTypes['pg/text@1']['output'];
@@ -307,6 +316,15 @@ export type FieldInputTypes = {
       readonly horaInicio: CodecTypes['pg/time-string@1']['input'];
       readonly horaFin: CodecTypes['pg/time-string@1']['input'];
       readonly activo: CodecTypes['pg/bool@1']['input'];
+    };
+    readonly Opinion: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly turnoId: CodecTypes['pg/int4@1']['input'];
+      readonly clienteId: CodecTypes['pg/int4@1']['input'];
+      readonly puntuacion: CodecTypes['pg/int4@1']['input'];
+      readonly comentario: CodecTypes['pg/text@1']['input'];
+      readonly visible: CodecTypes['pg/bool@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
     readonly Servicio: {
       readonly id: CodecTypes['pg/int4@1']['input'];
@@ -367,6 +385,15 @@ export type StorageColumnTypes = {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly trabajadorId: CodecTypes['pg/int4@1']['output'];
     };
+    readonly opinion: {
+      readonly clienteId: CodecTypes['pg/int4@1']['output'];
+      readonly comentario: CodecTypes['pg/text@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly puntuacion: CodecTypes['pg/int4@1']['output'];
+      readonly turnoId: CodecTypes['pg/int4@1']['output'];
+      readonly visible: CodecTypes['pg/bool@1']['output'];
+    };
     readonly servicio: {
       readonly activo: CodecTypes['pg/bool@1']['output'];
       readonly descripcion: CodecTypes['pg/text@1']['output'] | null;
@@ -425,6 +452,15 @@ export type StorageColumnInputTypes = {
       readonly horaInicio: CodecTypes['pg/time-string@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly trabajadorId: CodecTypes['pg/int4@1']['input'];
+    };
+    readonly opinion: {
+      readonly clienteId: CodecTypes['pg/int4@1']['input'];
+      readonly comentario: CodecTypes['pg/text@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly puntuacion: CodecTypes['pg/int4@1']['input'];
+      readonly turnoId: CodecTypes['pg/int4@1']['input'];
+      readonly visible: CodecTypes['pg/bool@1']['input'];
     };
     readonly servicio: {
       readonly activo: CodecTypes['pg/bool@1']['input'];
@@ -557,6 +593,90 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'horarioLaboral';
                     readonly columns: readonly ['trabajadorId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'usuario';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly opinion: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly turnoId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly clienteId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly puntuacion: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly comentario: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly visible: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['turnoId'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'opinion_clienteId_idx_7ae16308';
+                  readonly prefix: 'opinion_clienteId_idx';
+                  readonly columns: readonly ['clienteId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'opinion';
+                    readonly columns: readonly ['turnoId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'turno';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'opinion';
+                    readonly columns: readonly ['clienteId'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -971,6 +1091,7 @@ type ContractBase = Omit<
       readonly model: 'HorarioLaboral';
     };
     readonly turno: { readonly namespace: 'public' & NamespaceId; readonly model: 'Turno' };
+    readonly opinion: { readonly namespace: 'public' & NamespaceId; readonly model: 'Opinion' };
     readonly trabajadorServicio: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'TrabajadorServicio';
@@ -1038,6 +1159,78 @@ type ContractBase = Omit<
                 readonly horaInicio: { readonly column: 'horaInicio' };
                 readonly horaFin: { readonly column: 'horaFin' };
                 readonly activo: { readonly column: 'activo' };
+              };
+            };
+          };
+          readonly Opinion: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly turnoId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly clienteId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly puntuacion: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly comentario: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly visible: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly cliente: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Usuario';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['clienteId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly turno: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Turno';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['turnoId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'opinion';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly turnoId: { readonly column: 'turnoId' };
+                readonly clienteId: { readonly column: 'clienteId' };
+                readonly puntuacion: { readonly column: 'puntuacion' };
+                readonly comentario: { readonly column: 'comentario' };
+                readonly visible: { readonly column: 'visible' };
+                readonly createdAt: { readonly column: 'createdAt' };
               };
             };
           };
@@ -1265,6 +1458,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly opinion: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Opinion';
+                };
+                readonly cardinality: '1:1';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['turnoId'];
+                };
+              };
               readonly servicio: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -1352,6 +1556,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['trabajadorId'];
+                };
+              };
+              readonly opiniones: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Opinion';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['clienteId'];
                 };
               };
               readonly serviciosHabilitados: {

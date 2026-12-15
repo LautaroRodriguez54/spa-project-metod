@@ -1,0 +1,50 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { opinionesApi, type Opinion } from './services/opiniones'
+import './Opiniones.css'
+
+const ejemplos = [
+  { nombre: 'Lucía', texto: 'Una pausa muy linda para desconectar y volver con más energía.', puntuacion: 5 },
+  { nombre: 'Mariana', texto: 'El ambiente transmite mucha calma y la atención fue muy cálida.', puntuacion: 5 },
+  { nombre: 'Pablo', texto: 'Disfruté mucho la experiencia, me ayudó a regalarme un momento de descanso.', puntuacion: 4 },
+]
+function Estrellas({ value }: { value: number }) { return <span className="opiniones-stars" aria-label={`${value} de 5 estrellas`}>{'★'.repeat(value)}{'☆'.repeat(5 - value)}</span> }
+
+export function OpinionesHome() {
+  const [items, setItems] = useState<Opinion[]>([])
+  const [estado, setEstado] = useState<'cargando' | 'listo' | 'error'>('cargando')
+  const [intento, setIntento] = useState(0)
+  useEffect(() => { let active = true; opinionesApi.publicas().then((data) => { if (active) { setItems(data); setEstado('listo') } }).catch(() => { if (active) setEstado('error') }); return () => { active = false } }, [intento])
+  const ejemplosVisibles = estado === 'listo' && items.length === 0
+  return <section className="opiniones-home" aria-labelledby="opiniones-titulo"><div className="opiniones-heading"><span className="eyebrow">EXPERIENCIAS COMPARTIDAS</span><h2 id="opiniones-titulo">Lo que se siente <em>bien.</em></h2><p>Un espacio para compartir cómo se vivió cada momento.</p></div>
+    {estado === 'cargando' ? <p role="status">Cargando opiniones…</p> : estado === 'error' ? <p role="alert">No pudimos cargar las opiniones. <button onClick={() => { setEstado('cargando'); setIntento((n) => n + 1) }}>Reintentar</button></p> : <>{ejemplosVisibles && <p className="opiniones-demo">Ejemplos ficticios para esta demostración.</p>}<div className="opiniones-grid">{ejemplosVisibles ? ejemplos.map((item) => <article className="opinion-card" key={item.nombre}><Estrellas value={item.puntuacion} /><p>“{item.texto}”</p><strong>{item.nombre} · Ejemplo</strong></article>) : items.slice(0, 6).map((item) => <article className="opinion-card" key={item.id}><Estrellas value={item.puntuacion} /><p>“{item.comentario}”</p><strong>{item.clienteNombre} · {item.servicioNombre}</strong></article>)}</div></>}
+  </section>
+}
+
+export function OpinionCliente({ turnoId, onError }: { turnoId: number; onError: (e: unknown) => boolean }) {
+  const [existing, setExisting] = useState<Opinion | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [editing, setEditing] = useState(false)
+  const [puntuacion, setPuntuacion] = useState(5)
+  const [comentario, setComentario] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { let active = true; opinionesApi.mias().then((lista) => { if (active) setExisting(lista.find((o) => o.turnoId === turnoId) ?? null) }).catch((e: unknown) => { if (active && !onError(e)) setError(e instanceof Error ? e.message : 'No se pudieron cargar tus opiniones.') }).finally(() => { if (active) setLoading(false) }); return () => { active = false } }, [turnoId, onError])
+  async function guardar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); setBusy(true); setError('')
+    try { await opinionesApi.crear(turnoId, puntuacion, comentario); const lista = await opinionesApi.mias(); setExisting(lista.find((o) => o.turnoId === turnoId) ?? null); setEditing(false) }
+    catch (err) { if (!onError(err)) setError(err instanceof Error ? err.message : 'No se pudo guardar la opinión.') } finally { setBusy(false) }
+  }
+  if (loading) return <p role="status">Cargando opinión…</p>
+  return <div className="opinion-client">{error && <p className="auth-error" role="alert">{error}</p>}{existing ? <div><Estrellas value={existing.puntuacion} /><p>Tu opinión: {existing.comentario}</p>{!existing.visible && <p>Tu opinión está oculta por administración.</p>}</div> : editing ? <form onSubmit={guardar}><label>Puntuación <select value={puntuacion} onChange={(e) => setPuntuacion(Number(e.target.value))}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} de 5</option>)}</select></label><label>Tu opinión <textarea required minLength={5} maxLength={500} value={comentario} onChange={(e) => setComentario(e.target.value)} /></label><div className="opinion-actions"><button className="demo-primary compact" disabled={busy}>Publicar opinión</button><button type="button" className="demo-outline" disabled={busy} onClick={() => setEditing(false)}>Volver</button></div></form> : <button className="demo-outline" onClick={() => setEditing(true)}>Dejar una opinión</button>}</div>
+}
+
+export function OpinionesAdmin({ onError }: { onError: (e: unknown) => boolean }) {
+  const [items, setItems] = useState<Opinion[]>([])
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState<number | null>(null)
+  const [version, setVersion] = useState(0)
+  useEffect(() => { let active = true; opinionesApi.administracion().then((data) => { if (active) { setItems(data); setError('') } }).catch((e: unknown) => { if (active && !onError(e)) setError(e instanceof Error ? e.message : 'No se pudieron cargar las opiniones.') }).finally(() => { if (active) setLoading(false) }); return () => { active = false } }, [onError, version])
+  async function toggle(item: Opinion) { setBusy(item.id); setError(''); try { await opinionesApi.visibilidad(item.id, !item.visible); setVersion((v) => v + 1) } catch (e) { if (!onError(e)) setError(e instanceof Error ? e.message : 'No se pudo cambiar la visibilidad.') } finally { setBusy(null) } }
+  return <section className="management opiniones-admin"><div className="management-heading"><div><span className="eyebrow">EXPERIENCIAS COMPARTIDAS</span><h2>Opiniones de clientes</h2><p>Revisá las opiniones y elegí cuáles se muestran en el inicio.</p></div></div>{error && <p role="alert" className="auth-error">{error} <button onClick={() => { setLoading(true); setVersion((v) => v + 1) }}>Reintentar</button></p>}{loading ? <p role="status">Cargando opiniones…</p> : items.length === 0 ? <p>Aún no hay opiniones.</p> : <div className="catalog-list">{items.map((item) => <article className="catalog-row" key={item.id}><div><strong>{item.clienteNombre} · {item.servicioNombre}</strong><Estrellas value={item.puntuacion} /><p>{item.comentario}</p><small>{item.visible ? 'Visible en el inicio' : 'Oculta'}</small></div><button className="demo-outline" disabled={busy !== null} onClick={() => void toggle(item)}>{item.visible ? 'Ocultar' : 'Mostrar'}</button></article>)}</div>}</section>
+}

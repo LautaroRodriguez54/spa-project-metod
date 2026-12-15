@@ -139,3 +139,50 @@ test('el cliente puede consultar y filtrar sus turnos desde una pantalla pequeñ
   await page.getByLabel('Buscar servicio o profesional').fill('Masaje');
   await expect(page.locator('.appointment-card').filter({ hasText: 'Masaje de prueba' }).first()).toBeVisible();
 });
+
+test('el inicio y las preguntas frecuentes funcionan con teclado en una pantalla pequeña', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Saltar al contenido' })).toBeFocused();
+  const pregunta = page.getByText('¿Con cuánta anticipación puedo reservar?');
+  await pregunta.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Podés solicitar un turno desde siete días de anticipación hasta un mes calendario.')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('ante un error del servidor muestra una salida clara y permite volver', async ({ page }) => {
+  await page.route('**/api/servicios', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":{"message":"Error de prueba"}}' }));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Algo salió mal/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Reintentar/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Volver al inicio' }).click();
+  await expect(page.getByRole('heading', { name: /Sentirse bien empieza acá/ })).toBeVisible();
+});
+
+test('cliente opina sobre un turno completado y administrador puede ocultar y volver a mostrar', async ({ browser }) => {
+  const cc = await browser.newContext(); const ac = await browser.newContext();
+  try {
+    const cliente = await cc.newPage(); const admin = await ac.newPage();
+    await entrar(cliente, 'cliente'); await abrirPanel(cliente, 'Mis turnos');
+    const completado = cliente.locator('.appointment-card').filter({ hasText: 'Completado' }).first();
+    await completado.getByRole('button', { name: 'Dejar una opinión' }).click();
+    await completado.getByLabel('Puntuación').selectOption('4');
+    await completado.getByLabel('Tu opinión').fill('Excelente atención durante mi visita.');
+    await completado.getByRole('button', { name: 'Publicar opinión' }).click();
+    await expect(completado.getByText('Tu opinión: Excelente atención durante mi visita.')).toBeVisible();
+    await expect(completado.getByRole('button', { name: 'Dejar una opinión' })).toHaveCount(0);
+    await entrar(admin, 'admin'); await abrirPanel(admin, 'Administración');
+    const opinion = admin.locator('.opiniones-admin article').filter({ hasText: 'Excelente atención durante mi visita.' });
+    await expect(opinion).toContainText('Visible en el inicio');
+    await opinion.getByRole('button', { name: 'Ocultar' }).click();
+    await expect(opinion).toContainText('Oculta');
+    await cliente.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: 'Inicio' }).click();
+    await expect(cliente.getByText('Excelente atención durante mi visita.')).toHaveCount(0);
+    await opinion.getByRole('button', { name: 'Mostrar' }).click();
+    await expect(opinion).toContainText('Visible en el inicio');
+    await cliente.reload();
+    await expect(cliente.getByText('Excelente atención durante mi visita.')).toBeVisible();
+  } finally { await Promise.all([cc.close(), ac.close()]); }
+});

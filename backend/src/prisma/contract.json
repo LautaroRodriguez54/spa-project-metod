@@ -8,6 +8,10 @@
       "model": "HorarioLaboral",
       "namespace": "public"
     },
+    "opinion": {
+      "model": "Opinion",
+      "namespace": "public"
+    },
     "servicio": {
       "model": "Servicio",
       "namespace": "public"
@@ -211,6 +215,118 @@
               },
               "namespaceId": "public",
               "table": "horarioLaboral"
+            }
+          },
+          "Opinion": {
+            "fields": {
+              "clienteId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "comentario": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "puntuacion": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "turnoId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "visible": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "cliente": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "clienteId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "public"
+                }
+              },
+              "turno": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "turnoId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Turno",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "clienteId": {
+                  "column": "clienteId"
+                },
+                "comentario": {
+                  "column": "comentario"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "puntuacion": {
+                  "column": "puntuacion"
+                },
+                "turnoId": {
+                  "column": "turnoId"
+                },
+                "visible": {
+                  "column": "visible"
+                }
+              },
+              "namespaceId": "public",
+              "table": "opinion"
             }
           },
           "Servicio": {
@@ -548,6 +664,21 @@
                   "namespace": "public"
                 }
               },
+              "opinion": {
+                "cardinality": "1:1",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "turnoId"
+                  ]
+                },
+                "to": {
+                  "model": "Opinion",
+                  "namespace": "public"
+                }
+              },
               "servicio": {
                 "cardinality": "N:1",
                 "on": {
@@ -691,6 +822,21 @@
                 },
                 "to": {
                   "model": "HorarioLaboral",
+                  "namespace": "public"
+                }
+              },
+              "opiniones": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "clienteId"
+                  ]
+                },
+                "to": {
+                  "model": "Opinion",
                   "namespace": "public"
                 }
               },
@@ -898,6 +1044,113 @@
                 ]
               },
               "uniques": []
+            },
+            "opinion": {
+              "columns": {
+                "clienteId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "comentario": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "puntuacion": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "turnoId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "visible": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "turnoId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "opinion"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "turno"
+                  }
+                },
+                {
+                  "source": {
+                    "columns": [
+                      "clienteId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "opinion"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "usuario"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "clienteId"
+                  ],
+                  "name": "opinion_clienteId_idx_7ae16308",
+                  "prefix": "opinion_clienteId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "turnoId"
+                  ]
+                }
+              ]
             },
             "servicio": {
               "columns": {
@@ -1414,7 +1667,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "362d04470472ab1aa350d26d7d86032607a99b39860d1706d6664e8300a3105d"
+    "storageHash": "a674b0a39c12232aa8e1f0ddb9650828f0dc92de5e564dbdd3293a075b347cdd"
   },
   "capabilities": {
     "postgres": {

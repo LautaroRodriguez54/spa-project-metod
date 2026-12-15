@@ -7,3 +7,5 @@ button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 a { color: inherit; }
+.skip-link { position: fixed; z-index: 1000; top: 8px; left: 8px; transform: translateY(-160%); background: var(--color-surface); color: var(--color-primary); border: 2px solid var(--color-focus); border-radius: 8px; padding: 10px 14px; font-weight: 700; }
+.skip-link:focus { transform: translateY(0); }

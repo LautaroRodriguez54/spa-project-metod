@@ -40,6 +40,7 @@ model Usuario {
   horariosLaborales     HorarioLaboral[]
   serviciosHabilitados  TrabajadorServicio[]
   sesiones              Sesion[]
+  opiniones             Opinion[]
 }
 
 model Sesion {
@@ -94,10 +95,26 @@ model Turno {
   cliente    Usuario  @relation("ClienteTurnos", fields: [clienteId], references: [id])
   trabajador Usuario? @relation("TrabajadorTurnos", fields: [trabajadorId], references: [id])
   servicio   Servicio @relation(fields: [servicioId], references: [id])
+  opinion    Opinion?
 
   @@index([clienteId, fechaHoraInicio])
   @@index([trabajadorId, fechaHoraInicio])
   @@index([servicioId, fechaHoraInicio])
+}
+
+model Opinion {
+  id          Int      @id @default(autoincrement())
+  turnoId     Int      @unique
+  clienteId   Int
+  puntuacion  Int
+  comentario  String
+  visible     Boolean  @default(true)
+  createdAt   TimestamptzString @default(now())
+
+  turno   Turno   @relation(fields: [turnoId], references: [id])
+  cliente Usuario @relation(fields: [clienteId], references: [id])
+
+  @@index([clienteId])
 }
 
 model TrabajadorServicio {

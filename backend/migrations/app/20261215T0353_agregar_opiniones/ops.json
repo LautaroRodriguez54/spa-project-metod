@@ -1,0 +1,206 @@
+[
+  {
+    "id": "table.opinion",
+    "label": "Create table \"opinion\"",
+    "summary": "Creates table \"opinion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "opinion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"opinion\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"opinion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"opinion\"",
+        "sql": "CREATE TABLE \"public\".\"opinion\" (\n  \"clienteId\" int4 NOT NULL,\n  \"comentario\" text NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"puntuacion\" int4 NOT NULL,\n  \"turnoId\" int4 NOT NULL,\n  \"visible\" bool DEFAULT true NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"opinion\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"opinion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.opinion.opinion_turnoId_key",
+    "label": "Add unique constraint on \"opinion\" (turnoId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "opinion_turnoId_key",
+        "table": "opinion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"opinion_turnoId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "opinion_turnoId_key",
+          "public",
+          "\"public\".\"opinion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"opinion_turnoId_key\"",
+        "sql": "ALTER TABLE \"public\".\"opinion\" ADD CONSTRAINT \"opinion_turnoId_key\" UNIQUE (\"turnoId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"opinion_turnoId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "opinion_turnoId_key",
+          "public",
+          "\"public\".\"opinion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.opinion.opinion_clienteId_idx_7ae16308",
+    "label": "Create index \"opinion_clienteId_idx_7ae16308\" on \"opinion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "opinion_clienteId_idx_7ae16308",
+        "table": "opinion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"opinion_clienteId_idx_7ae16308\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"opinion_clienteId_idx_7ae16308\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"opinion_clienteId_idx_7ae16308\"",
+        "sql": "CREATE INDEX \"opinion_clienteId_idx_7ae16308\" ON \"public\".\"opinion\" (\"clienteId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"opinion_clienteId_idx_7ae16308\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"opinion_clienteId_idx_7ae16308\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.opinion.opinion_turnoId_fkey",
+    "label": "Add foreign key \"opinion_turnoId_fkey\" on \"opinion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "opinion_turnoId_fkey",
+        "table": "opinion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"opinion_turnoId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "opinion_turnoId_fkey",
+          "public",
+          "\"public\".\"opinion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"opinion_turnoId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"opinion\"\nADD CONSTRAINT \"opinion_turnoId_fkey\"\nFOREIGN KEY (\"turnoId\")\nREFERENCES \"public\".\"turno\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"opinion_turnoId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "opinion_turnoId_fkey",
+          "public",
+          "\"public\".\"opinion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.opinion.opinion_clienteId_fkey",
+    "label": "Add foreign key \"opinion_clienteId_fkey\" on \"opinion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "opinion_clienteId_fkey",
+        "table": "opinion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"opinion_clienteId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "opinion_clienteId_fkey",
+          "public",
+          "\"public\".\"opinion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"opinion_clienteId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"opinion\"\nADD CONSTRAINT \"opinion_clienteId_fkey\"\nFOREIGN KEY (\"clienteId\")\nREFERENCES \"public\".\"usuario\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"opinion_clienteId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "opinion_clienteId_fkey",
+          "public",
+          "\"public\".\"opinion\""
+        ]
+      }
+    ]
+  }
+]

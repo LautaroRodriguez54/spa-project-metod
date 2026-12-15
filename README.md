@@ -1,91 +1,97 @@
 # Sentirse Bien
 
-Proyecto de gestión de un spa. El backend ofrece servicios, usuarios, autenticación y una API de turnos; el frontend incluye pantallas de inicio, acceso, reservas y paneles por rol.
+Aplicación de gestión de un spa. Permite consultar servicios, solicitar turnos y gestionarlos desde paneles para clientes, profesionales y administradores. El frontend usa React y Vite; la API usa Express, TypeScript, PostgreSQL y Prisma Next.
 
-## Requisitos
+## Requisitos e instalación
 
-- Node.js y npm. El entorno comprobado utiliza Node 24 y npm 11; el paquete raíz incluye también una dependencia local de Node. Verifica la versión efectiva con `node --version`.
-- PostgreSQL 15 o superior para ejecutar el backend con datos persistentes.
+Para el entorno local se necesita Node.js 24, npm y PostgreSQL 15 o posterior. El script de demostración está preparado para Windows y busca PostgreSQL 18 en `C:\Program Files\PostgreSQL\18\bin`; se puede indicar otra carpeta como explica la guía de pruebas.
 
-## Instalación y ejecución
+Desde la raíz del proyecto:
 
-Desde la raíz, instala las dependencias de cada parte:
-
-```bash
+```powershell
 npm install
 npm --prefix backend install
 npm --prefix frontend install
+npx playwright install chromium
 ```
 
-Configura `backend/.env` con una variable `DATABASE_URL` que apunte a una base PostgreSQL destinada al desarrollo. El archivo contiene credenciales y no debe compartirse ni subirse a Git. Las migraciones y el contrato están en `backend/migrations/` y `backend/src/prisma/`; antes de aplicarlas, comprueba qué base está configurada y su estado. No ejecutes comandos de inicialización sobre una base con datos que quieras conservar.
+La última línea prepara el navegador para pruebas E2E. No es necesaria para usar la aplicación manualmente.
 
-En terminales separadas:
+## Demostración con datos ficticios
 
-```bash
+La forma más sencilla de presentar el proyecto es iniciar el entorno aislado:
+
+```powershell
+& .\testing\entorno-aislado.ps1 -Mantener -ApiPort 3001 -FrontendPort 5174
+```
+
+El script crea una instancia PostgreSQL temporal, aplica y verifica las migraciones, carga datos ficticios y levanta la API y el frontend. Cuando indique que está listo, abrí http://127.0.0.1:5174/ y dejá abierta la terminal. Para detenerlo, volvé a esa terminal y presioná Enter. Se conservan los archivos de esa instancia temporal para diagnóstico.
+
+| Rol | Correo de prueba | Contraseña |
+| --- | --- | --- |
+| Cliente | cliente@example.test | SoloPrueba123! |
+| Administrador | admin@example.test | SoloPrueba123! |
+| Trabajador | trabajador@example.test | SoloPrueba123! |
+
+Estas cuentas solo pertenecen a la instancia temporal. El script incluye el servicio «Masaje de prueba», profesionales y un turno de ejemplo cancelado. Para presentar el circuito, ingresá como cliente y solicitá un turno; como administrador, asigná a un profesional disponible; como trabajador, confirmá o rechazá la asignación; finalmente volvé a Mis turnos con el cliente para consultar o cancelar.
+
+La instancia también crea tres opiniones ficticias identificadas como ejemplos y un turno completado del cliente de prueba para que se pueda publicar una opinión desde Mis turnos. El administrador puede ocultar o volver a mostrar las opiniones en su panel. Si la base no tiene opiniones visibles, el inicio muestra tarjetas ficticias identificadas como tales sin guardarlas en la base.
+
+La instancia usa los puertos locales 55443, 3001 y 5174. Si están ocupados, detené el entorno de pruebas que los está usando antes de continuar. No modifica la base configurada en `backend/.env`.
+
+## Base local persistente
+
+La instalación local existente usa `sentirse_bien_dev`. Configurá `DATABASE_URL` en `backend/.env` con las credenciales de PostgreSQL local; nunca compartas ese archivo. El esquema y las migraciones están en `backend/src/prisma/` y `backend/migrations/`. Para una instalación nueva, creá una base vacía y aplicá las migraciones con Prisma Next después de verificar el destino; no vuelvas a inicializar una base con datos que quieras conservar. La configuración de cada máquina puede diferir de la base local usada durante el desarrollo.
+
+Para una base recién creada y vacía, desde la carpeta `backend`, reemplazá la URL por la de esa base y ejecutá:
+
+```powershell
+npx prisma db migrate --db 'postgresql://USUARIO:CLAVE@localhost:5432/BASE_VACIA' --yes
+npx prisma db verify --db 'postgresql://USUARIO:CLAVE@localhost:5432/BASE_VACIA'
+```
+
+La URL contiene credenciales: no la compartas ni la incluyas en el repositorio. Estos comandos modifican y verifican exclusivamente la base indicada en la URL.
+
+Para iniciar la aplicación conectada a la base configurada, abrí dos terminales en la raíz:
+
+```powershell
 npm --prefix backend run dev
+```
+
+```powershell
 npm --prefix frontend run dev
 ```
 
-La API escucha en `http://localhost:3000`; Vite indica su dirección al arrancar. En desarrollo, Vite redirige `/api` al backend para compartir la cookie de sesión. El acceso, el catálogo, las reservas y los paneles de cliente, trabajador y administración están conectados a la API. Esta configuración de proxy es para desarrollo; en un despliegue debe configurarse el mismo origen para `/api`.
+La API usa el puerto 3000 por defecto y Vite muestra la dirección del frontend. En desarrollo, Vite redirige `/api` a la API. Las operaciones hechas en esta modalidad persisten en la base configurada.
 
-### Base local persistente
+El primer administrador se puede crear con `powershell -ExecutionPolicy Bypass -File .\testing\crear-administrador-local.ps1`. El comando solicita los datos y una contraseña sin mostrarla, y está diseñado específicamente para la base local `sentirse_bien_dev`; rechaza la creación si ya existe un administrador. El catálogo de ejemplo puede cargarse desde la carpeta `backend` con `node --import tsx scripts/cargar-servicios-local.mjs`; este comando también apunta específicamente a `sentirse_bien_dev`, agrega tres servicios si no existen y detiene la operación si encuentra un servicio incompatible. Estos comandos modifican esa base; usalos solo cuando corresponda.
 
-La base `sentirse_bien_dev` es la predeterminada en el `backend/.env` local y
-tiene las migraciones aplicadas. Para iniciar la API con recarga automática,
-ejecutá desde la raíz:
+## Reglas de negocio
 
-```bash
-npm --prefix backend run dev
-```
+- Las reservas se solicitan desde siete días hasta un mes calendario de anticipación, en hora de Argentina. La atención es de lunes a sábado, de 9:00 a 17:00.
+- La disponibilidad ofrece inicios cada 15 minutos y considera la duración del servicio y las habilitaciones del equipo. La API verifica nuevamente la capacidad al reservar o asignar.
+- La reserva comienza pendiente de asignación. El administrador selecciona un profesional disponible; el profesional confirma o rechaza. Si rechaza, vuelve a quedar pendiente.
+- El cliente puede cancelar su turno hasta 24 horas antes. El administrador puede cancelarlo indicando un motivo; el trabajador rechaza una asignación pendiente.
+- Un trabajador es un usuario con rol TRABAJADOR. Los turnos asignados a un mismo trabajador no se superponen. Un turno confirmado puede marcarse completado después de su finalización.
+- Cada cliente puede publicar una opinión con puntuación de 1 a 5 y comentario por cada turno propio completado. El administrador puede ocultarla o volver a mostrarla; las opiniones visibles aparecen en el inicio.
 
-La copia de seguridad local `.env.previous-*` conserva la configuración anterior
-y está excluida de Git. La base nueva contiene los servicios de ejemplo de la
-maqueta; los datos que se agreguen posteriormente permanecen en PostgreSQL.
-
-Para crear el primer administrador en esta base desde PowerShell, ejecutá:
+## Pruebas
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\testing\crear-administrador-local.ps1
-```
-
-El comando solicita nombre, apellido, correo y una contraseña de al menos 12
-caracteres (sin mostrarla); solo crea la cuenta si aún no existe un administrador.
-La contraseña se guarda como hash, no en texto plano. El entorno desechable con
-datos ficticios se describe en `testing/README.md`.
-
-## API de turnos
-
-Todas estas rutas requieren la cookie de sesión. `GET /api/turnos` lista los turnos propios del cliente o trabajador, o todos para el administrador.
-
-- `PUT /api/turnos/trabajadores/:trabajadorId/servicios/:servicioId`: el administrador habilita un trabajador activo para un servicio activo.
-- `GET /api/turnos/habilitaciones` y `DELETE /api/turnos/trabajadores/:trabajadorId/servicios/:servicioId`: consulta y quita habilitaciones con rol administrador; la baja se rechaza si deja turnos activos sin cobertura.
-- `POST /api/turnos`: el cliente reserva con `{ "servicioId": 1, "fechaHoraInicio": "2027-01-11T12:00:00Z" }`. Se exige fecha ISO con zona y segundos.
-- `POST /api/turnos/:id/asignar`: administrador, con `{ "trabajadorId": 3 }`.
-- `POST /api/turnos/:id/confirmar` y `/rechazar`: trabajador asignado; el rechazo devuelve el turno a pendiente.
-- `POST /api/turnos/:id/cancelar`: cliente propietario con 24 horas de anticipación, o administrador con `{ "motivo": "..." }`.
-- `POST /api/turnos/:id/completar`: trabajador asignado o administrador, tras finalizar un turno confirmado.
-
-La jornada es de lunes a sábado de 9 a 17, hora de Buenos Aires. Se comprueba la capacidad de las reservas pendientes y asignadas según la duración y las habilitaciones. Las mutaciones de turnos usan un bloqueo de PostgreSQL compartido para evitar reservas o asignaciones simultáneas que excedan capacidad.
-
-Al desactivar un trabajador o cambiar su rol, el backend impide el cambio si tiene turnos activos asignados o si quedaría capacidad insuficiente para cubrir las reservas pendientes. Esta comprobación comparte el bloqueo de las operaciones de turnos. La disponibilidad se consulta mediante `GET /api/turnos/disponibilidad?servicioId=...&fecha=AAAA-MM-DD`, con inicios cada 15 minutos en horario de Argentina. Al solicitar la reserva, el servidor vuelve a comprobar la capacidad. Los paneles muestran los turnos según el rol de la sesión.
-
-## Comprobaciones
-
-Desde la raíz:
-
-```bash
 npm test
-npm run test:unit
-npm run test:integration
-npm --prefix backend run build
 npm --prefix frontend run build
 npm --prefix frontend run lint
+npm run test:e2e
 ```
 
-Las pruebas de integración usan repositorios en memoria y puertos locales efímeros, sin modificar PostgreSQL. Consulta [testing/README.md](testing/README.md) para detalles. Para las pruebas de navegador con Playwright, consultá [testing/e2e/README.md](testing/e2e/README.md).
+`npm test` ejecuta pruebas unitarias y de API con repositorios en memoria. `test:e2e` inicia un PostgreSQL y servidores aislados y ejecuta Playwright; no usa `sentirse_bien_dev`. Consultá [testing/README.md](testing/README.md) y [testing/e2e/README.md](testing/e2e/README.md) para requisitos, ejecución visible y cobertura.
 
-## Componentes visuales y Prisma Studio
+## API y acceso
 
-Se recuperaron de `feature/frontend-components` botones, tarjetas, campos, selector, modal y tokens visuales en `frontend/src/components/ui/` y `frontend/src/styles/`. El laboratorio de la rama permanece disponible allí; los componentes todavía no forman una interfaz de reservas. Antes de utilizar el modal en flujos reales, hay que completar la gestión y restitución del foco.
+El catálogo y la disponibilidad son públicos. Las acciones de turnos y los datos de usuarios requieren sesión, salvo el registro público de clientes. Un cliente consulta sus turnos, el trabajador los asignados y el administrador los gestiona todos. `GET /api/turnos/:id/trabajadores-disponibles` está reservado al administrador.
 
-La CLI de Prisma Next instalada no muestra un comando `studio`; `npx prisma studio --help` muestra la ayuda general. No se ha confirmado una versión compatible de Studio para este contrato. Como alternativa, se puede usar un cliente PostgreSQL como pgAdmin o DBeaver con una conexión de solo lectura; comprueba el destino y los permisos antes de conectarte. No se ha verificado la conexión desde este proyecto.
+`GET /api/opiniones` lista opiniones visibles; `GET /api/opiniones/mias` y `POST /api/opiniones` permiten al cliente consultar y publicar sus opiniones. `GET /api/opiniones/administracion` y `PATCH /api/opiniones/:id/visibilidad` son exclusivos del administrador. La nueva tabla requiere aplicar la migración de opiniones antes de usar la funcionalidad en una base existente; probala primero en el entorno aislado y verificá el destino antes de aplicarla a una base persistente.
+
+La aplicación usa cookies de sesión y, en desarrollo, frontend y API comparten origen a través del proxy de Vite. Para un despliegue externo hay que configurar el mismo origen para `/api` y revisar las condiciones de seguridad del entorno.
+
+Los colores, espacios y las dos familias tipográficas están centralizados en `frontend/src/styles/tokens.css`. Para explorar la base, usá el visor PostgreSQL que tengas configurado, comprobando siempre a qué base te conectás.

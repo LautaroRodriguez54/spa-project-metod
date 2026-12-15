@@ -11,6 +11,7 @@ import { createUsuariosRouter } from './modules/usuarios/usuario.routes.js';
 import { UsuarioService } from './modules/usuarios/usuario.service.js';
 import { PostgresTurnoRepository, type TurnoRepository } from './modules/turnos/turno.repository.js';
 import { createTurnosRouter } from './modules/turnos/turno.routes.js';
+import { createOpinionesRouter, PostgresOpinionRepository, type OpinionRepository } from './modules/opiniones/opinion.routes.js';
 
 export interface AppDependencies {
   servicioService?: ServicioService;
@@ -19,6 +20,7 @@ export interface AppDependencies {
   sessionRepository?: SessionRepository;
   authService?: AuthService;
   turnoRepository?: TurnoRepository;
+  opinionRepository?: OpinionRepository;
   extraRoutes?: (app: Express) => void;
 }
 
@@ -41,6 +43,7 @@ export function createApp(dependencies: AppDependencies = {}): Express {
   app.use('/api/servicios', createServiciosRouter(servicioService, authService));
   app.use('/api/usuarios', createUsuariosRouter(usuarioService, authService));
   app.use('/api/turnos', createTurnosRouter(dependencies.turnoRepository ?? new PostgresTurnoRepository(), authService));
+  app.use('/api/opiniones', createOpinionesRouter(dependencies.opinionRepository ?? new PostgresOpinionRepository(), authService));
 
   if (dependencies.extraRoutes) {
     dependencies.extraRoutes(app);

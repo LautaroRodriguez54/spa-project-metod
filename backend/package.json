@@ -8,7 +8,7 @@
     "dev:local": "node scripts/dev-base-local.mjs",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "tsc && node --test dist/tests/servicios.test.js dist/tests/usuarios.test.js dist/tests/auth.test.js dist/tests/turnos-reglas.test.js dist/tests/turnos-rutas.test.js dist/tests/horarios-disponibles.test.js",
+    "test": "tsc && node --test dist/tests/servicios.test.js dist/tests/usuarios.test.js dist/tests/auth.test.js dist/tests/turnos-reglas.test.js dist/tests/turnos-rutas.test.js dist/tests/horarios-disponibles.test.js dist/tests/opiniones.test.js",
     "test:postgres": "tsc && node --test dist/tests/turnos-postgres.test.js",
     "contract:emit": "prisma contract emit"
   },
