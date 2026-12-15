@@ -39,6 +39,10 @@ La instancia también crea tres opiniones ficticias identificadas como ejemplos 
 
 La instancia usa los puertos locales 55443, 3001 y 5174. Si están ocupados, detené el entorno de pruebas que los está usando antes de continuar. No modifica la base configurada en `backend/.env`.
 
+## Resumen de opiniones con IA
+
+El administrador puede generar un resumen orientativo de hasta 50 opiniones con **Gemma 3 4B** mediante Ollama, y consultar los textos analizados. La función procesa los textos localmente y puede cometer errores; revisá las opiniones originales. Para preparar el modelo, la muestra externa de demostración y conocer sus limitaciones, consultá [analisis-ia/README.md](analisis-ia/README.md).
+
 ## Base local persistente
 
 La instalación local existente usa `sentirse_bien_dev`. Configurá `DATABASE_URL` en `backend/.env` con las credenciales de PostgreSQL local; nunca compartas ese archivo. El esquema y las migraciones están en `backend/src/prisma/` y `backend/migrations/`. Para una instalación nueva, creá una base vacía y aplicá las migraciones con Prisma Next después de verificar el destino; no vuelvas a inicializar una base con datos que quieras conservar. La configuración de cada máquina puede diferir de la base local usada durante el desarrollo.

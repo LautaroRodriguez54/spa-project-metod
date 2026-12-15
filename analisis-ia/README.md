@@ -1,21 +1,34 @@
 # Análisis de opiniones con IA
 
-Área de investigación para la funcionalidad académica de resumen de opiniones del panel de administración. Esta carpeta no modifica la base de datos ni las opiniones públicas de Sentirse Bien.
+El panel de administración permite generar un resumen orientativo con el modelo local Gemma 3 4B, ejecutado mediante Ollama. No se entrena un modelo: la API envía las opiniones seleccionadas al servicio local y muestra el texto generado. La aplicación no carga los resultados en PostgreSQL ni publica el resumen en el inicio.
 
-## Fuente candidata
+## Preparación y uso
 
-[Booking.com Accommodation Review Dataset](https://huggingface.co/datasets/Booking-com/accommodation-reviews): opiniones de alojamientos en inglés, publicadas en 2023. Se buscarán referencias a spa, masajes y bienestar; todavía no se ha evaluado cuántas son pertinentes.
+1. Instalá [Ollama para Windows](https://ollama.com/download/windows), iniciá la aplicación y descargá el modelo con `ollama pull gemma3:4b`. La primera descarga requiere conexión y espacio en disco; después el análisis se ejecuta localmente.
+2. Iniciá backend y frontend como se explica en el [README principal](../README.md), o utilizá el entorno aislado de pruebas.
+3. Ingresá como administrador y, en **Opiniones de clientes**, elegí la fuente y pulsá **Generar resumen**. El panel muestra la cantidad procesada y permite consultar los textos originales.
 
-La ficha describe el uso como no comercial, pero enlaza a CC BY-SA 4.0. Antes de guardar o compartir una muestra se debe comprobar la licencia aplicable al archivo concreto y registrar atribución, enlace, condiciones y cambios. No subir datos del conjunto hasta resolverlo.
+La fuente **Opiniones de Sentirse Bien** analiza hasta 50 opiniones guardadas, visibles y ocultas, empezando por las más recientes. Si no hay ninguna, analiza los tres ejemplos ficticios del inicio y lo indica en pantalla. La fuente **Muestra de Booking** usa hasta 50 reseñas locales en inglés, identificadas como datos externos; no son reseñas del spa.
 
-## Próximos pasos
+El procesamiento se realiza en grupos de diez y, cuando hay varios, combina los resúmenes parciales. Puede tardar; si Ollama está detenido o falta el modelo, el panel informa el error. Las opiniones se envían únicamente al servicio Ollama local configurado en la aplicación (`127.0.0.1:11434`); evitá incorporar datos sensibles en una demostración.
 
-1. Inspeccionar la estructura y seleccionar opiniones pertinentes y variadas.
-2. Documentar el origen y preparar una muestra de prueba separada de los datos de la aplicación.
-3. Comparar opciones de modelo, privacidad, costo e idioma; evaluar resúmenes en español a partir de textos en inglés.
-4. Integrar el resumen en el panel de administración y probarlo con opiniones propias y datos de demostración identificados.
+**El resultado es orientativo y puede inventar, omitir o mezclar detalles.** Comparalo con las opiniones originales antes de presentarlo como conclusión. No se calculan métricas de calidad estadísticamente representativas con la muestra disponible.
 
-No se requiere entrenar un modelo para generar un resumen. No guardar credenciales ni información personal en esta carpeta.
+## Muestra de Booking y licencia
+
+La fuente es [Booking.com Accommodation Review Dataset](https://huggingface.co/datasets/Booking-com/accommodation-reviews), reseñas en inglés de alojamientos, no necesariamente de servicios de spa. La ficha describe el uso como no comercial, pero enlaza a CC BY-SA 4.0; antes de redistribuir los datos se debe aclarar esa discrepancia y respetar la atribución y demás condiciones aplicables. La muestra local está excluida de Git y no se carga en la base.
+
+En otra computadora, si se permite utilizar los datos bajo las condiciones aplicables y se quiere reproducir la muestra local, desde la raíz en PowerShell:
+
+```powershell
+Set-Location .\analisis-ia
+node explorar-booking.mjs
+New-Item -ItemType Directory -Force -Path datos-locales | Out-Null
+Copy-Item -LiteralPath booking-muestra.tmp.json -Destination datos-locales\booking-muestra.json
+Set-Location ..
+```
+
+El script descarga `val.csv` (aproximadamente 73 MB), selecciona las primeras 50 coincidencias por palabras clave y guarda un archivo temporal. Son coincidencias automáticas y no una muestra equilibrada ni una selección validada de reseñas de spa. No compartas ni subas los archivos de datos mientras su licencia no esté aclarada.
 
 ## Exploración inicial (diciembre de 2026)
 
@@ -25,9 +38,9 @@ La muestra está en `datos-locales/booking-muestra.json` y se excluye de Git mie
 
 La ficha del conjunto afirma que la licencia es no comercial, pero su enlace apunta a CC BY-SA 4.0. Debe aclararse esta discrepancia antes de redistribuir muestras o hacerlas públicas.
 
-## Modelo local propuesto
+## Prueba histórica con Qwen
 
-Se puede instalar [Ollama para Windows](https://ollama.com/download/windows) y ejecutar `ollama run qwen2.5:3b`. El modelo se descarga la primera vez; ocupa aproximadamente 1,9 GB. El resultado puede solicitarse en español y debe revisarse. Todavía no se ha integrado Ollama ni se ha evaluado el rendimiento en este equipo.
+La integración actual utiliza Gemma 3 4B. La siguiente prueba experimental anterior utiliza Qwen 2.5 3B y no es necesaria para usar el panel.
 
 ## Prueba local del resumen
 
@@ -51,7 +64,7 @@ Exploración manual con las primeras 10 reseñas, temperatura 0, mismo prompt in
 
 Con Ollama y `gemma3:4b`, ejecutar `node analisis-ia/evaluar-gemma.mjs` desde la raíz. El script incluye diez criterios de referencia redactados manualmente para las primeras diez reseñas de la muestra local. Solicita una etiqueta, un resumen en español y un fragmento original; comprueba automáticamente la coincidencia de etiqueta y si el fragmento aparece literalmente. Los resultados detallados se guardan en `datos-locales/evaluacion-gemma.json`, excluido de Git.
 
-Resultado exploratorio: 10/10 etiquetas coincidieron y 7/10 fragmentos fueron literalmente idénticos. Una cita literal no garantiza que respalde toda la frase: en el caso 8 atribuyó al spa un empleado del bar; en el 3 vinculó jacuzzi y clases al spa sin que la reseña lo dijera explícitamente. En el 2 y otros casos añadió detalles. Algunas citas no literales solo difieren en mayúsculas o entidades HTML. La muestra es pequeña y desequilibrada (8 positivas y 2 negativas), las referencias son juicios humanos y no se evaluó un resumen agregado. No integrar todavía como resultado confiable; contrastar las afirmaciones individualmente con la fuente y ampliar los casos antes de usarlo en el panel.
+Resultado exploratorio: 10/10 etiquetas coincidieron y 7/10 fragmentos fueron literalmente idénticos. Una cita literal no garantiza que respalde toda la frase: en el caso 8 atribuyó al spa un empleado del bar; en el 3 vinculó jacuzzi y clases al spa sin que la reseña lo dijera explícitamente. En el 2 y otros casos añadió detalles. Algunas citas no literales solo difieren en mayúsculas o entidades HTML. La muestra es pequeña y desequilibrada (8 positivas y 2 negativas), las referencias son juicios humanos y no se evaluó un resumen agregado. El panel lo presenta como resultado orientativo; contrastá las afirmaciones con la fuente.
 
 ## Prueba ampliada de Gemma
 
