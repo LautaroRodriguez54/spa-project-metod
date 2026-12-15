@@ -26,7 +26,7 @@ export async function resumenOpiniones(fuente: Fuente, opiniones: unknown[]) {
   if (!originales.length) throw new AppError('No hay opiniones para analizar.', 400);
   async function generar(prompt: string): Promise<string> {
     let response: Response;
-    try { response = await fetch('http://127.0.0.1:11434/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: 'gemma3:4b', prompt, stream: false, options: { temperature: 0, num_predict: 500, num_ctx: 8192 } }), signal: AbortSignal.timeout(180000) }); }
+    try { response = await fetch((process.env['OLLAMA_URL'] ?? 'http://127.0.0.1:11434').replace(/\/$/, '') + '/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: 'gemma3:4b', prompt, stream: false, options: { temperature: 0, num_predict: 500, num_ctx: 8192 } }), signal: AbortSignal.timeout(180000) }); }
     catch { throw new AppError('No se pudo conectar con Ollama. Verificá que esté iniciado.', 503); }
     if (!response.ok) throw new AppError('Ollama no pudo generar el resumen. Comprobá que gemma3:4b esté instalado.', 503);
     const data = await response.json() as { response?: unknown; done_reason?: unknown };
@@ -41,4 +41,3 @@ export async function resumenOpiniones(fuente: Fuente, opiniones: unknown[]) {
   const resumen = parciales.length === 1 ? parciales[0]! : await generar(instrucciones + 'Combiná estos resúmenes parciales sin agregar hechos ni afirmar frecuencia no indicada: ' + JSON.stringify(parciales));
   return { fuente, cantidad: originales.length, limite: 50, ejemplos, resumen, originales };
 }
-

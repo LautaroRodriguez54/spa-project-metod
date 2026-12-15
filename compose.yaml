@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: spa_demo
+      POSTGRES_PASSWORD: spa_demo_local
+      POSTGRES_DB: sentirse_bien
+    volumes:
+      - spa_postgres:/var/lib/postgresql
+      - type: bind
+        source: ./docker/datos/01-sentirse-bien.sql
+        target: /docker-entrypoint-initdb.d/01-sentirse-bien.sql
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U spa_demo -d sentirse_bien"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  api:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    environment:
+      DATABASE_URL: postgresql://spa_demo:spa_demo_local@db:5432/sentirse_bien
+      PORT: 3000
+      OLLAMA_URL: http://ollama:11434
+    volumes:
+      - ./docker/booking:/app/analisis-ia/datos-locales:ro
+    depends_on:
+      db:
+        condition: service_healthy
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    environment:
+      SPA_API_PROXY: http://api:3000
+    ports:
+      - "127.0.0.1:5175:5173"
+    depends_on:
+      - api
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ia]
+    volumes:
+      - spa_ollama:/root/.ollama
+volumes:
+  spa_postgres:
+  spa_ollama:
