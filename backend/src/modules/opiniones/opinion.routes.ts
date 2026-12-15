@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { resumenOpiniones } from './resumen-ia.js';
 import pg from 'pg';
 import { AppError } from '../../errors/app-error.js';
 import { createRequireAuth, requireRole } from '../../middlewares/auth.middleware.js';
@@ -48,6 +49,12 @@ export function createOpinionesRouter(repository: OpinionRepository, auth: AuthS
   router.use(createRequireAuth(auth));
   router.get('/mias', requireRole('CLIENTE'), async (req, res) => { res.json(await repository.listar('mias', req.usuario!.id)); });
   router.get('/administracion', requireRole('ADMIN'), async (_req, res) => { res.json(await repository.listar('todas')); });
+  router.post('/administracion/resumen', requireRole('ADMIN'), async (req, res) => {
+    const data = campos(req.body, ['fuente']);
+    if (data.fuente !== 'spa' && data.fuente !== 'demo') throw new AppError('Fuente de opiniones inválida.', 400);
+    const opiniones = data.fuente === 'spa' ? await repository.listar('todas') : [];
+    res.json(await resumenOpiniones(data.fuente, opiniones));
+  });
   router.post('/', requireRole('CLIENTE'), async (req, res) => {
     const data = campos(req.body, ['turnoId', 'puntuacion', 'comentario']);
     if (typeof data.puntuacion !== 'number' || !Number.isInteger(data.puntuacion) || data.puntuacion < 1 || data.puntuacion > 5) throw new AppError('La puntuación debe ser un número entero entre 1 y 5.', 400);

@@ -1,5 +1,7 @@
 import { ApiError } from './auth.ts'
 
+export type ResumenIA = { fuente: 'spa' | 'demo'; cantidad: number; limite: number; ejemplos: boolean; resumen: string; originales: { id: string; texto: string }[] }
+
 export type Opinion = { id: number; turnoId: number; puntuacion: number; comentario: string; visible: boolean; createdAt: string; clienteNombre: string; servicioNombre: string }
 
 export function createOpinionesApi(request: typeof fetch = fetch) {
@@ -19,6 +21,7 @@ export function createOpinionesApi(request: typeof fetch = fetch) {
     publicas: () => lista('/api/opiniones'),
     mias: () => lista('/api/opiniones/mias'),
     administracion: () => lista('/api/opiniones/administracion'),
+    resumen: async (fuente: 'spa' | 'demo') => await call('/api/opiniones/administracion/resumen', 'POST', { fuente }) as ResumenIA,
     crear: (turnoId: number, puntuacion: number, comentario: string) => call('/api/opiniones', 'POST', { turnoId, puntuacion, comentario }),
     visibilidad: (id: number, visible: boolean) => call(`/api/opiniones/${id}/visibilidad`, 'PATCH', { visible }),
   }

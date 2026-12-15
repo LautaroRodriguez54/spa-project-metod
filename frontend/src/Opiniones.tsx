@@ -1,12 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { opinionesApi, type Opinion } from './services/opiniones'
+import { opinionesApi, type Opinion, type ResumenIA } from './services/opiniones'
+import { ApiError } from './services/auth'
+import ejemplos from './opiniones-ejemplo.json'
 import './Opiniones.css'
 
-const ejemplos = [
-  { nombre: 'Lucía', texto: 'Una pausa muy linda para desconectar y volver con más energía.', puntuacion: 5 },
-  { nombre: 'Mariana', texto: 'El ambiente transmite mucha calma y la atención fue muy cálida.', puntuacion: 5 },
-  { nombre: 'Pablo', texto: 'Disfruté mucho la experiencia, me ayudó a regalarme un momento de descanso.', puntuacion: 4 },
-]
 function Estrellas({ value }: { value: number }) { return <span className="opiniones-stars" aria-label={`${value} de 5 estrellas`}>{'★'.repeat(value)}{'☆'.repeat(5 - value)}</span> }
 
 export function OpinionesHome() {
@@ -44,7 +41,13 @@ export function OpinionesAdmin({ onError }: { onError: (e: unknown) => boolean }
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<number | null>(null)
   const [version, setVersion] = useState(0)
+  const [fuente, setFuente] = useState<'spa' | 'demo'>('spa')
+  const [resumen, setResumen] = useState<ResumenIA | null>(null)
+  const [analizando, setAnalizando] = useState(false)
+  const [errorIA, setErrorIA] = useState('')
+  async function analizar() { setAnalizando(true); setResumen(null); setErrorIA(''); try { setResumen(await opinionesApi.resumen(fuente)) } catch (e) { if (!(e instanceof ApiError && (e.status === 401 || e.status === 403) && onError(e))) setErrorIA(e instanceof Error ? e.message : 'No se pudo generar el resumen.') } finally { setAnalizando(false) } }
   useEffect(() => { let active = true; opinionesApi.administracion().then((data) => { if (active) { setItems(data); setError('') } }).catch((e: unknown) => { if (active && !onError(e)) setError(e instanceof Error ? e.message : 'No se pudieron cargar las opiniones.') }).finally(() => { if (active) setLoading(false) }); return () => { active = false } }, [onError, version])
   async function toggle(item: Opinion) { setBusy(item.id); setError(''); try { await opinionesApi.visibilidad(item.id, !item.visible); setVersion((v) => v + 1) } catch (e) { if (!onError(e)) setError(e instanceof Error ? e.message : 'No se pudo cambiar la visibilidad.') } finally { setBusy(null) } }
-  return <section className="management opiniones-admin"><div className="management-heading"><div><span className="eyebrow">EXPERIENCIAS COMPARTIDAS</span><h2>Opiniones de clientes</h2><p>Revisá las opiniones y elegí cuáles se muestran en el inicio.</p></div></div>{error && <p role="alert" className="auth-error">{error} <button onClick={() => { setLoading(true); setVersion((v) => v + 1) }}>Reintentar</button></p>}{loading ? <p role="status">Cargando opiniones…</p> : items.length === 0 ? <p>Aún no hay opiniones.</p> : <div className="catalog-list">{items.map((item) => <article className="catalog-row" key={item.id}><div><strong>{item.clienteNombre} · {item.servicioNombre}</strong><Estrellas value={item.puntuacion} /><p>{item.comentario}</p><small>{item.visible ? 'Visible en el inicio' : 'Oculta'}</small></div><button className="demo-outline" disabled={busy !== null} onClick={() => void toggle(item)}>{item.visible ? 'Ocultar' : 'Mostrar'}</button></article>)}</div>}</section>
+  return <section className="management opiniones-admin"><div className="management-heading"><div><span className="eyebrow">EXPERIENCIAS COMPARTIDAS</span><h2>Opiniones de clientes</h2><p>Revisá las opiniones y elegí cuáles se muestran en el inicio.</p></div></div><div className="resumen-ia"><h3>Resumen de opiniones con IA</h3><p>Elegí qué opiniones analizar. El resultado es orientativo y puede contener errores.</p><label>Fuente <select value={fuente} disabled={analizando} onChange={(e) => { setFuente(e.target.value as 'spa' | 'demo'); setResumen(null); setErrorIA('') }}><option value="spa">Opiniones de Sentirse Bien</option><option value="demo">Muestra de Booking (demostración)</option></select></label> <button className="demo-primary compact" disabled={analizando} onClick={() => void analizar()}>{analizando ? 'Generando resumen…' : 'Generar resumen'}</button>{analizando && <p role="status">Gemma está analizando las opiniones. Puede tardar unos minutos.</p>}{errorIA && <p className="auth-error" role="alert">{errorIA}</p>}{resumen && <div><p><strong>{resumen.cantidad} opiniones analizadas</strong> · {resumen.fuente === 'demo' ? 'Muestra externa de Booking; no son opiniones de Sentirse Bien.' : resumen.ejemplos ? 'Ejemplos ficticios del inicio: todavía no hay opiniones guardadas.' : 'Opiniones del spa, visibles y ocultas.'} {resumen.fuente === 'demo' ? ' Se analizan hasta 50 de la muestra.' : ' Se analizan hasta 50 de las más recientes.'}</p><p className="resumen-ia-texto">{resumen.resumen}</p><details><summary>Consultar opiniones originales ({resumen.cantidad})</summary>{resumen.originales.map((item) => <article key={item.id}><strong>Opinión {item.id}</strong><p>{item.texto}</p></article>)}</details></div>}</div>{error && <p role="alert" className="auth-error">{error} <button onClick={() => { setLoading(true); setVersion((v) => v + 1) }}>Reintentar</button></p>}{loading ? <p role="status">Cargando opiniones…</p> : items.length === 0 ? <p>Aún no hay opiniones.</p> : <div className="catalog-list">{items.map((item) => <article className="catalog-row" key={item.id}><div><strong>{item.clienteNombre} · {item.servicioNombre}</strong><Estrellas value={item.puntuacion} /><p>{item.comentario}</p><small>{item.visible ? 'Visible en el inicio' : 'Oculta'}</small></div><button className="demo-outline" disabled={busy !== null} onClick={() => void toggle(item)}>{item.visible ? 'Ocultar' : 'Mostrar'}</button></article>)}</div>}</section>
 }
+

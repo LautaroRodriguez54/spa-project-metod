@@ -10,3 +10,14 @@
 .opiniones-admin { margin-top:24px; }.opiniones-admin .catalog-row p { font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
 .opinion-client { margin-top:16px; }.opinion-client form { display:grid; gap:12px; max-width:450px; }.opinion-client label { display:grid; gap:6px; font-size:12px; font-weight:600; }.opinion-client select,.opinion-client textarea { width:100%; padding:10px; border:1px solid var(--color-border-strong); border-radius:8px; font:14px var(--font-body); }.opinion-client textarea { min-height:90px; resize:vertical; }.opinion-actions { display:flex; flex-wrap:wrap; gap:8px; }
 @media (max-width:700px) { .opiniones-grid { grid-template-columns:1fr; }.opiniones-home { padding:60px 20px; } }
+
+.resumen-ia { margin: 20px 0; padding: 20px; border: 1px solid var(--color-border, #d8e7df); border-radius: 12px; }
+.resumen-ia-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+.resumen-ia details article { margin-top: 14px; border-top: 1px solid #d8e7df; padding-top: 10px; }
+
+.resumen-ia { font: 13px/1.6 var(--font-body); color: var(--color-text); }
+.resumen-ia h3 { font: 400 22px/1.25 var(--font-display); margin: 0 0 12px; }
+.resumen-ia p { font: 13px/1.6 var(--font-body); }
+.resumen-ia label { font: 600 12px var(--font-body); }
+.resumen-ia select { font: 13px var(--font-body); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 8px; padding: 10px; max-width: 100%; }
+.resumen-ia summary { cursor: pointer; color: var(--color-primary); font: 600 12px var(--font-body); }
